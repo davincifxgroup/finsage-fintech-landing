@@ -244,6 +244,9 @@ function ensureLoaded() {
   });
   window.gtag("set", "ads_data_redaction", true);
   window.gtag("set", { send_page_view: false });
+  // Also only honoured here by tags that initialize at gtm.init (verified on the GA4 test
+  // stream: a cookie_prefix given only in 'config' was ignored).
+  window.gtag("set", { cookie_prefix: "fxl", allow_google_signals: false, allow_ad_personalization_signals: false });
   window.gtag("consent", "update", { analytics_storage: "granted" });
   window.gtag("js", new Date());
   window.gtag("config", GA4_ID, config);

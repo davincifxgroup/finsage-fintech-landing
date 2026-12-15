@@ -107,7 +107,7 @@ test('the tag is loaded and initialized only on a page the app confirms', () => 
   assert.match(scripts[0].src, /googletagmanager\.com\/gtag\/js\?id=G-TEST000000/);
   const layer = globalThis.window.dataLayer.map((args) => Array.from(args));
   assert.deepEqual(layer.map((a) => (a[0] === 'event' ? a[1] : a[0])),
-    ['consent', 'set', 'set', 'consent', 'js', 'config', 'set', 'page_view', 'catalog_view']);
+    ['consent', 'set', 'set', 'set', 'consent', 'js', 'config', 'set', 'page_view', 'catalog_view']);
   // Consent Mode v2 defaults first, all denied; then analytics_storage only is granted.
   assert.deepEqual(layer[0], ['consent', 'default', {
     ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
@@ -116,8 +116,9 @@ test('the tag is loaded and initialized only on a page the app confirms', () => 
   // Queued before 'js': stops the automatic page_view of tags that initialize the GA4
   // destination at gtm.init, before 'config' is read.
   assert.deepEqual(layer[2][1], { send_page_view: false });
-  assert.deepEqual(layer[3], ['consent', 'update', { analytics_storage: 'granted' }]);
-  assert.deepEqual(layer[5][2], {
+  assert.deepEqual(layer[3], ['set', { cookie_prefix: 'fxl', allow_google_signals: false, allow_ad_personalization_signals: false }]);
+  assert.deepEqual(layer[4], ['consent', 'update', { analytics_storage: 'granted' }]);
+  assert.deepEqual(layer[6][2], {
     cookie_domain: 'auto', cookie_prefix: 'fxl', send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
   });
 });
