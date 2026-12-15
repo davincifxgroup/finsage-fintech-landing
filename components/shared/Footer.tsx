@@ -1,6 +1,7 @@
 import { ctaAttributes, type Placement, type RebateDestination } from "@/lib/analytics";
 import { asset, COMING_SOON, links, type NavLink } from "@/lib/site";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
+import { CookieSettingsLink } from "@/components/consent/CookieSettingsLink";
 
 const navigationLinks: NavLink[] = [
   { label: "Advisors", href: "#advisors" },
@@ -269,6 +270,19 @@ export function Footer({ anchorBase = "" }: { anchorBase?: string } = {}) {
           >
             Access Terms
           </OnboardingAction>
+
+          <CookieSettingsLink
+            className="
+              cursor-pointer
+              whitespace-nowrap
+              text-[13px]
+              font-bold
+              leading-none
+
+              lg:text-[calc(var(--u)*13)]
+              lg:leading-[calc(var(--u)*15)]
+            "
+          />
         </div>
 
         {/* ==================================================== */}
