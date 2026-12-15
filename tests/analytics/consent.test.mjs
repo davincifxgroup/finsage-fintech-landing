@@ -51,15 +51,17 @@ test('other hosts keep a host-only preference cookie', () => {
   assert.doesNotMatch(writes[0], /Domain=/);
 });
 
-test('rejecting deletes the Google Analytics cookies on every parent domain, and nothing else', () => {
+test('rejecting deletes our fxl_ga cookies on every parent domain, never WordPress _ga cookies', () => {
   const { jar, writes } = cookieJar('access.ea-forexlab.com', {
-    _ga: 'GA1.2.1', _ga_ABC123: 'GS1', _gid: 'GA1.2.2', _gat_gtag_G_X: '1', sessionid: 'keep', other_ga: 'keep',
+    fxl_ga: 'GA1.2.1', fxl_ga_ABC123: 'GS1', _ga: 'GA1.1.wp', _ga_FFS5QEXYBR: 'GS1.wp', _gid: 'wp',
+    sessionid: 'keep', other_ga: 'keep',
   });
   consent.setConsent('denied');
-  assert.deepEqual([...jar.keys()].sort(), ['fxl_consent', 'other_ga', 'sessionid']);
+  assert.deepEqual([...jar.keys()].sort(), ['_ga', '_ga_FFS5QEXYBR', '_gid', 'fxl_consent', 'other_ga', 'sessionid']);
   for (const domain of ['', 'access.ea-forexlab.com', 'ea-forexlab.com']) {
-    assert.ok(writes.includes(`_ga=; Max-Age=0; Path=/${domain ? `; Domain=${domain}` : ''}`), domain);
+    assert.ok(writes.includes(`fxl_ga=; Max-Age=0; Path=/${domain ? `; Domain=${domain}` : ''}`), domain);
   }
+  assert.ok(!writes.some((line) => line.startsWith('_ga')));
 });
 
 test('listeners hear changes made elsewhere when the page is shown again', () => {

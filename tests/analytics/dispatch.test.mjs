@@ -118,7 +118,7 @@ test('the tag is loaded and initialized only on a page the app confirms', () => 
   assert.deepEqual(layer[2][1], { send_page_view: false });
   assert.deepEqual(layer[3], ['consent', 'update', { analytics_storage: 'granted' }]);
   assert.deepEqual(layer[5][2], {
-    cookie_domain: 'auto', send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+    cookie_domain: 'auto', cookie_prefix: 'fxl', send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
   });
 });
 

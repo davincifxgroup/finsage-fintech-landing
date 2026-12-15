@@ -8,9 +8,11 @@
  * Rebate and the other way round. Authentication and security cookies are untouched.
  *
  * Only Google Analytics needs consent. Until the visitor accepts, lib/analytics.ts never
- * loads gtag.js or sends anything (Consent Mode v2, basic implementation). Rejecting or
- * withdrawing deletes the Google Analytics cookies (_ga, _ga_*, _gid, _gat*) on this
- * host and its parent domains. An unknown or older version counts as "no choice".
+ * loads gtag.js or sends anything (Consent Mode v2, basic implementation). Our GA4
+ * cookies carry the "fxl" prefix (fxl_ga, fxl_ga_<ID>; lib/analytics.ts), so they never
+ * share a name with the main WordPress site's own _ga cookies on ea-forexlab.com.
+ * Rejecting or withdrawing deletes only the fxl_ga* cookies, on this host and its parent
+ * domains. An unknown or older version counts as "no choice".
  */
 
 export type ConsentState = "granted" | "denied";
@@ -18,7 +20,7 @@ export type ConsentState = "granted" | "denied";
 export const CONSENT_COOKIE = "fxl_consent";
 export const CONSENT_VERSION = "1";
 const MAX_AGE = 180 * 24 * 60 * 60;
-const GA_COOKIE = /^(_ga|_ga_[A-Za-z0-9]+|_gid|_gat(_[A-Za-z0-9_-]+)?)$/;
+const GA_COOKIE = /^fxl_ga(_[A-Za-z0-9]+)?$/;
 export const CONSENT_COOKIE_DOMAIN = (process.env.NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN ?? "ea-forexlab.com")
   .trim()
   .replace(/^\./, "")
@@ -45,7 +47,7 @@ function cookieDomain(): string {
   return domain && (host === domain || host.endsWith(`.${domain}`)) ? domain : "";
 }
 
-/** Expire every Google Analytics cookie for the host and each parent domain. */
+/** Expire our prefixed Google Analytics cookies for the host and each parent domain. */
 export function clearAnalyticsCookies() {
   if (!hasDocument()) return;
   const names = document.cookie

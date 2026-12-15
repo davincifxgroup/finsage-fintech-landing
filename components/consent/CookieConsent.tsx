@@ -33,10 +33,12 @@ export function CookieConsent() {
     };
     document.addEventListener("visibilitychange", resync);
     window.addEventListener("pageshow", resync);
+    window.addEventListener("focus", resync);
     window.addEventListener(CONSENT_OPEN_EVENT, onOpen);
     return () => {
       document.removeEventListener("visibilitychange", resync);
       window.removeEventListener("pageshow", resync);
+      window.removeEventListener("focus", resync);
       window.removeEventListener(CONSENT_OPEN_EVENT, onOpen);
     };
   }, [available]);

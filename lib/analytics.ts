@@ -220,6 +220,9 @@ function ensureLoaded() {
   }
   const config: Record<string, unknown> = {
     cookie_domain: "auto",
+    // Own cookie names (fxl_ga, fxl_ga_<ID>), shared with Rebate but never with, or
+    // deleted from, the main WordPress site's _ga cookies on ea-forexlab.com.
+    cookie_prefix: "fxl",
     send_page_view: false,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,

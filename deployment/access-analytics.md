@@ -40,8 +40,8 @@ changing it is an owner decision (shared plan, section 7).
   `set` matters for Google tags that initialize the GA4 destination at `gtm.init`, before
   `config` is read: without it they send an extra automatic `page_view` of the raw URL
   (seen on the test stream `G-WE1WCCN2PF`). A direct
-  visit to a 404 or an unknown advisor never loads or initializes the tag. `_ga` cookies
-  live on `ea-forexlab.com`, shared with Rebate.
+  visit to a 404 or an unknown advisor never loads or initializes the tag. `fxl_ga` cookies (`cookie_prefix: "fxl"`)
+  live on `ea-forexlab.com`, shared with Rebate and kept apart from WordPress's `_ga`.
 - **One visit per `<AnalyticsPage>` mount** (`registerPage()` in `lib/analytics.ts`):
   `page_view`, then `catalog_view` / `advisor_view` (home: `page_view` only). Returning to
   a page (back/forward, or back from a 404) remounts it and is a new visit; `#section`
