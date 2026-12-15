@@ -103,8 +103,9 @@
 .consent {
   position: fixed;
   left: 20px;
-  bottom: 20px;
-  z-index: 60;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  /* Above the support launcher (z-index 1000) while open, so both choices stay usable. */
+  z-index: 1001;
   width: min(380px, calc(100vw - 40px));
   padding: 18px 18px 16px;
   background: #17171a;
@@ -194,7 +195,7 @@
   .consent {
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     width: auto;
   }
 }

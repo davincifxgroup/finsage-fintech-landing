@@ -99,7 +99,7 @@ reported separately from live.
 ## Checks
 
 ```powershell
-node --experimental-strip-types --test tests/analytics/analytics.test.mjs tests/analytics/dispatch.test.mjs
+node --experimental-strip-types --test tests/analytics/analytics.test.mjs tests/analytics/dispatch.test.mjs tests/analytics/consent.test.mjs
 ```
 
 `tests/analytics/campaign-value-examples.json` must stay identical to the Rebate file
