@@ -7,17 +7,20 @@ import { readFileSync } from 'node:fs';
 let calls;
 let scripts;
 
-function fakeWindow(href, { referrer = '', title = 'ForexLAB Access', withGtag = true } = {}) {
+// consent: the visitor's stored choice (lib/consent.ts cookie); 'granted' unless a test
+// says otherwise, so the existing dispatch rules are checked with consent given.
+function fakeWindow(href, { referrer = '', title = 'ForexLAB Access', withGtag = true, consent = 'granted' } = {}) {
   const url = new URL(href);
   calls = [];
   scripts = [];
   globalThis.window = {
-    location: { href: url.href, hostname: url.hostname, pathname: url.pathname, origin: url.origin },
+    location: { href: url.href, hostname: url.hostname, pathname: url.pathname, origin: url.origin, protocol: url.protocol },
     addEventListener() {},
     removeEventListener() {},
     ...(withGtag ? { gtag: (...args) => calls.push(args) } : {}),
   };
   globalThis.document = {
+    cookie: consent ? `fxl_consent=1.${consent}.1765800000` : '',
     referrer,
     title,
     createElement: (tag) => ({ tag }),
@@ -103,11 +106,21 @@ test('the tag is loaded and initialized only on a page the app confirms', () => 
   assert.equal(scripts.length, 1);
   assert.match(scripts[0].src, /googletagmanager\.com\/gtag\/js\?id=G-TEST000000/);
   const layer = globalThis.window.dataLayer.map((args) => Array.from(args));
-  assert.deepEqual(layer.map((a) => (a[0] === 'event' ? a[1] : a[0])), ['set', 'js', 'config', 'set', 'page_view', 'catalog_view']);
+  assert.deepEqual(layer.map((a) => (a[0] === 'event' ? a[1] : a[0])),
+    ['consent', 'set', 'set', 'set', 'consent', 'js', 'config', 'set', 'page_view', 'catalog_view']);
+  // Consent Mode v2 defaults first, all denied; then analytics_storage only is granted.
+  assert.deepEqual(layer[0], ['consent', 'default', {
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
+  }]);
+  assert.deepEqual(layer[1], ['set', 'ads_data_redaction', true]);
   // Queued before 'js': stops the automatic page_view of tags that initialize the GA4
   // destination at gtm.init, before 'config' is read.
-  assert.deepEqual(layer[0][1], { send_page_view: false });
-  assert.deepEqual(layer[2][2], { cookie_domain: 'auto', send_page_view: false });
+  assert.deepEqual(layer[2][1], { send_page_view: false });
+  assert.deepEqual(layer[3], ['set', { cookie_prefix: 'fxl', allow_google_signals: false, allow_ad_personalization_signals: false }]);
+  assert.deepEqual(layer[4], ['consent', 'update', { analytics_storage: 'granted' }]);
+  assert.deepEqual(layer[6][2], {
+    cookie_domain: 'auto', cookie_prefix: 'fxl', send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+  });
 });
 
 test('a direct 404 or unknown advisor never loads the tag', () => {
@@ -334,9 +347,57 @@ test('debug build adds debug_mode: true to every event; a normal build never sen
       else assert.equal('debug_mode' in params, false, name);
     }
     // Page fields set for later hits never carry it, and one page_view per visit.
-    for (const c of calls.filter((c) => c[0] === 'set')) assert.equal('debug_mode' in c[1], false);
+    for (const c of calls.filter((c) => c[0] === 'set' && typeof c[1] === 'object')) assert.equal('debug_mode' in c[1], false);
     assert.equal(pageViews().length, 1);
     // The local log of sent events stays the allowlisted params only.
     for (const entry of globalThis.window.accessAnalytics.sent) assert.equal('debug_mode' in entry.params, false);
   }
+});
+
+const setCookie = (value) => { globalThis.document.cookie = value; };
+
+test('without a stored choice, after a rejection or with an old consent version: no tag, no queue, no requests', () => {
+  for (const consent of ['', 'denied', 'unknown']) {
+    fakeWindow('https://access.example.test/advisors', { withGtag: false, consent });
+    if (consent === 'unknown') setCookie('fxl_consent=0.granted.1765800000');
+    visit(enabled, 'catalog');
+    enabled.track('access_cta_click', { cta_placement: 'catalog_card', destination: 'advisor_detail' });
+    enabled.restoreVisit();
+    enabled.applyConsent(consent === 'denied' ? 'denied' : null);
+    assert.equal(enabled.analyticsActive(), false);
+    assert.deepEqual(scripts, []);
+    assert.equal(globalThis.window.gtag, undefined);
+    assert.equal(globalThis.window.dataLayer, undefined);
+    assert.equal(globalThis.window.accessAnalytics, undefined);
+  }
+});
+
+test('accepting on a page loads the tag and sends that visit once, however often it is applied', () => {
+  fakeWindow('https://access.example.test/advisors', { withGtag: false, consent: '' });
+  visit(enabled, 'catalog');
+  assert.equal(globalThis.window.dataLayer, undefined);
+  setCookie('fxl_consent=1.granted.1765800000');
+  enabled.applyConsent('granted');
+  enabled.applyConsent('granted');
+  assert.equal(scripts.length, 1);
+  const names = globalThis.window.dataLayer.map((a) => Array.from(a)).filter((a) => a[0] === 'event').map((a) => a[1]);
+  assert.deepEqual(names, ['page_view', 'catalog_view']);
+});
+
+test('withdrawal stops every hit at once; accepting again resumes events without a second page view', () => {
+  fakeWindow('https://access.example.test/advisors', { title: 'Expert Advisors' });
+  visit(enabled, 'catalog');
+  assert.equal(optedOut(), false);
+  setCookie('fxl_consent=1.denied.1765800001');
+  enabled.applyConsent('denied');
+  assert.equal(optedOut(), true); // gtag's own flag: automatic events stop too
+  assert.deepEqual(calls.at(-1), ['consent', 'update', { analytics_storage: 'denied' }]);
+  enabled.track('access_cta_click', { cta_placement: 'catalog_card', destination: 'advisor_detail' });
+  assert.deepEqual(eventNames(), ['page_view', 'catalog_view']);
+  setCookie('fxl_consent=1.granted.1765800002');
+  enabled.applyConsent('granted');
+  assert.equal(optedOut(), false);
+  enabled.track('access_cta_click', { cta_placement: 'catalog_card', destination: 'advisor_detail' });
+  assert.deepEqual(eventNames(), ['page_view', 'catalog_view', 'access_cta_click']);
+  assert.ok(!calls.some((c) => c[0] === 'consent' && Object.keys(c[2]).some((k) => k.startsWith('ad_') && c[2][k] === 'granted')));
 });

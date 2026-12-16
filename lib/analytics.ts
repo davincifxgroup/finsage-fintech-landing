@@ -18,10 +18,19 @@
  * (test streams); when it is off, no event carries debug_mode at all.
  * NEXT_PUBLIC_GA4_TRANSPORT_URL sends hits to a local capture server (review only).
  *
+ * Consent (lib/consent.ts, shared with Rebate): nothing is loaded, queued or sent until
+ * the visitor accepts analytics. Consent Mode v2 (basic): every consent type defaults
+ * to denied; acceptance grants analytics_storage only, never advertising storage, ad
+ * user data or ad personalization; Google signals are off. Withdrawal stops every hit
+ * at once (gtag opt-out flag) and the GA cookies are deleted.
+ *
  * Every event and parameter is allowlisted below. Nothing else is sent: no emails,
  * account numbers or form values. page_location keeps only campaign parameters with
  * tag-like values, page_referrer is an origin, advisor slugs are public catalog slugs.
  */
+
+// Relative path with extension: also loaded directly by node --test (tests/analytics).
+import { consentGranted, onConsentChange, type ConsentState } from "./consent.ts";
 
 export type CatalogMode = "demo" | "live" | "empty";
 
@@ -117,8 +126,8 @@ declare global {
   }
 }
 
-/** An enabled build on an allowed hostname. */
-function enabledHere(): boolean {
+/** An enabled build on an allowed hostname: the only place the consent banner appears. */
+export function enabledHere(): boolean {
   return (
     ANALYTICS_ENABLED &&
     typeof window !== "undefined" &&
@@ -127,12 +136,13 @@ function enabledHere(): boolean {
 }
 
 /**
- * True only for an enabled build, on an allowed hostname, for a visitor who has not opted
- * out (window['ga-disable-<ID>'] = true). Checked before the tag is loaded and before
- * every send; an opted-out visitor gets no tag, no queued events and no requests.
+ * True only for an enabled build, on an allowed hostname, for a visitor who has accepted
+ * analytics and has not opted out (window['ga-disable-<ID>'] = true). Checked before the
+ * tag is loaded and before every send; without consent, or opted out, a visitor gets no
+ * tag, no queued events and no requests.
  */
 export function analyticsActive(): boolean {
-  return enabledHere() && !visitorOptedOut();
+  return enabledHere() && consentGranted() && !visitorOptedOut();
 }
 
 /**
@@ -158,8 +168,10 @@ function log(): { sent: SentEvent[] } {
 //    clears it;
 //  * Access's temporary pause while a page the app did not confirm (404, unknown
 //    advisor) is on screen — lifted when a known page confirms itself.
-// When the tag loads, the flag becomes an accessor that keeps the two apart: reads return
-// "opted out OR paused", writes from anyone else set the visitor's choice.
+// It is also true whenever the visitor has not accepted analytics (lib/consent.ts), so a
+// withdrawal stops the loaded tag at once.
+// When the tag loads, the flag becomes an accessor that keeps these apart: reads return
+// "opted out OR paused OR no consent", writes from anyone else set the visitor's choice.
 const DISABLE_KEY = `ga-disable-${GA4_ID}`;
 let loaded = false;
 let flagInstalled = false;
@@ -180,7 +192,7 @@ function installFlag() {
   Object.defineProperty(window, DISABLE_KEY, {
     configurable: true,
     enumerable: true,
-    get: () => visitorOptOut || paused,
+    get: () => visitorOptOut || paused || !consentGranted(),
     set: (value: unknown) => {
       visitorOptOut = value === true;
     },
@@ -206,7 +218,15 @@ function ensureLoaded() {
       layer.push(arguments);
     };
   }
-  const config: Record<string, unknown> = { cookie_domain: "auto", send_page_view: false };
+  const config: Record<string, unknown> = {
+    cookie_domain: "auto",
+    // Own cookie names (fxl_ga, fxl_ga_<ID>), shared with Rebate but never with, or
+    // deleted from, the main WordPress site's _ga cookies on ea-forexlab.com.
+    cookie_prefix: "fxl",
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  };
   if (GA4_DEBUG_MODE) config.debug_mode = true;
   if (GA4_TRANSPORT_URL) config.transport_url = GA4_TRANSPORT_URL;
   // Some published Google tags initialize the GA4 destination when the tag starts
@@ -214,7 +234,20 @@ function ensureLoaded() {
   // raw URL. Only a 'set' queued before 'js' reaches that step; this one stops that
   // automatic page_view, so the visit's own page_view (sanitized, with catalog_mode) is
   // the only one. Harmless for tags that initialize on 'config'.
+  // Consent Mode v2 defaults (all denied) come first; this code runs only after the
+  // visitor accepted, so analytics_storage is then granted. Advertising stays denied.
+  window.gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "denied",
+  });
+  window.gtag("set", "ads_data_redaction", true);
   window.gtag("set", { send_page_view: false });
+  // Also only honoured here by tags that initialize at gtm.init (verified on the GA4 test
+  // stream: a cookie_prefix given only in 'config' was ignored).
+  window.gtag("set", { cookie_prefix: "fxl", allow_google_signals: false, allow_ad_personalization_signals: false });
+  window.gtag("consent", "update", { analytics_storage: "granted" });
   window.gtag("js", new Date());
   window.gtag("config", GA4_ID, config);
   if (typeof document.createElement === "function") {
@@ -299,6 +332,8 @@ let registered: {
   advisorSlug?: string;
   catalogMode: CatalogMode;
   title: string;
+  /** This visit's page_view went out (never twice, whatever the consent changes). */
+  sent?: boolean;
 } | null = null;
 
 function registeredPath(): string | null {
@@ -322,10 +357,30 @@ export function registerPage(route: Route, catalogMode: CatalogMode, title: stri
   }
   registered = { pathname: window.location.pathname, route, path, advisorSlug, catalogMode, title };
   setPaused(false);
-  if (!analyticsActive()) return; // visitor opted out: no tag, no events, no requests
+  if (!analyticsActive()) return; // no consent or opted out: no tag, no events, no requests
   ensureLoaded();
   sendVisit();
 }
+
+/**
+ * The visitor changed their choice (banner, Cookie Settings, or on Rebate). Accepting on
+ * a known page loads the tag and sends that page's visit, once. Withdrawing stops every
+ * hit through the opt-out flag (installed when the tag loaded) and tells the tag.
+ */
+export function applyConsent(state: ConsentState | null) {
+  if (!enabledHere()) return;
+  if (state === "granted") {
+    if (!registeredPath() || !analyticsActive()) return;
+    const wasLoaded = loaded;
+    ensureLoaded(); // a first load queues the consent update itself
+    if (wasLoaded && typeof window.gtag === "function") window.gtag("consent", "update", { analytics_storage: "granted" });
+    if (!registered?.sent) sendVisit();
+    return;
+  }
+  if (loaded && typeof window.gtag === "function") window.gtag("consent", "update", { analytics_storage: "denied" });
+}
+
+if (typeof window !== "undefined") onConsentChange(applyConsent);
 
 /**
  * The route changed. If no known page has claimed the new pathname (a 404 or an unknown
@@ -358,6 +413,7 @@ export function restoreVisit() {
 function sendVisit() {
   const page = registered;
   if (!page) return;
+  page.sent = true;
   const fields = {
     page_location: sanitizedLocation(window.location.href, page.path),
     page_referrer: firstView ? referrerOrigin(document.referrer) : `${window.location.origin}/`,

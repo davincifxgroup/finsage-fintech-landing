@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 import { Analytics } from "@/components/analytics/Analytics";
+import { CookieConsent } from "@/components/consent/CookieConsent";
 import { HOME_TITLE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function RootLayout({
       <body>
         {children}
         <Analytics />
+        <CookieConsent />
       </body>
     </html>
   );
