@@ -32,7 +32,7 @@
 // Relative path with extension: also loaded directly by node --test (tests/analytics).
 import { consentGranted, onConsentChange, type ConsentState } from "./consent.ts";
 
-export type CatalogMode = "demo" | "live" | "empty";
+export type CatalogMode = "live" | "empty";
 
 export const GA4_ID = (process.env.NEXT_PUBLIC_GA4_ID ?? "").trim();
 export const ANALYTICS_ENABLED =
@@ -46,9 +46,8 @@ export const ANALYTICS_HOSTS = (process.env.NEXT_PUBLIC_ANALYTICS_HOSTS || "acce
 export const GA4_DEBUG_MODE = process.env.NEXT_PUBLIC_GA4_DEBUG_MODE === "true";
 export const GA4_TRANSPORT_URL = (process.env.NEXT_PUBLIC_GA4_TRANSPORT_URL ?? "").trim();
 
-/** Demo fixtures, live listings or the honest empty state. */
-export const catalogModeOf = (advisors: { demo?: true }[]): CatalogMode =>
-  advisors.length === 0 ? "empty" : advisors.some((advisor) => advisor.demo) ? "demo" : "live";
+/** Live listings or the honest empty state. */
+export const catalogModeOf = (advisors: unknown[]): CatalogMode => (advisors.length === 0 ? "empty" : "live");
 
 /** Fixed CTA placements. */
 export const PLACEMENTS = [
@@ -57,11 +56,15 @@ export const PLACEMENTS = [
   "header_login",
   "header_vendor",
   "roles_advisor",
+  "roles_developer",
   "roles_view_all",
   "roles_create_account",
   "catalog_card",
+  "catalog_card_developer",
   "catalog_empty_create_account",
   "advisor_detail_back",
+  "advisor_detail_developer",
+  "advisor_detail_track_record",
   "advisor_detail_get_advisor",
   "advisor_detail_create_account",
   "final_cta",
@@ -75,13 +78,13 @@ export const PLACEMENTS = [
 export type Placement = (typeof PLACEMENTS)[number];
 
 /** In-site destinations (access_cta_click) and Rebate destinations (rebate_handoff_click). */
-export const SITE_DESTINATIONS = ["advisors_section", "catalog", "advisor_detail"] as const;
+export const SITE_DESTINATIONS = ["advisors_section", "catalog", "advisor_detail", "developer", "track_record"] as const;
 export const REBATE_DESTINATIONS = ["login", "dashboard", "register", "vendor_portal", "support", "rebate_home"] as const;
 export type SiteDestination = (typeof SITE_DESTINATIONS)[number];
 export type RebateDestination = (typeof REBATE_DESTINATIONS)[number];
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MODES: CatalogMode[] = ["demo", "live", "empty"];
+const MODES: CatalogMode[] = ["live", "empty"];
 
 type Spec = { params: string[]; values?: Record<string, readonly string[]> };
 
@@ -283,14 +286,15 @@ export function isSafeCampaignValue(key: string, value: string): boolean {
 
 
 /**
- * The analytics path for a known route: "/", "/advisors" or "/advisors/<slug>" for an
- * advisor the page actually rendered (published listing or labeled demo fixture).
+ * The analytics path for a known route: "/", "/advisors", or "/advisors/<slug>" and
+ * "/developers/<slug>" for an advisor or developer the page actually rendered.
  * Anything else is null, and nothing is sent for that page.
  */
-export function analyticsPath(route: Route, advisorSlug?: string): string | null {
+export function analyticsPath(route: Route, slug?: string): string | null {
   if (route === "home") return "/";
   if (route === "catalog") return "/advisors";
-  return advisorSlug && SLUG.test(advisorSlug) ? `/advisors/${advisorSlug}` : null;
+  if (!slug || !SLUG.test(slug)) return null;
+  return route === "developer" ? `/developers/${slug}` : `/advisors/${slug}`;
 }
 
 /** origin + the known analytics path + safe campaign parameters; never the raw path or hash. */
@@ -324,7 +328,7 @@ export function sanitizeTitle(title: string): string {
 let firstView = true;
 // The page currently on screen, registered by <AnalyticsPage> on known routes only.
 // A 404 or an unknown advisor registers nothing, so nothing is sent for it.
-type Route = "home" | "catalog" | "advisor";
+export type Route = "home" | "catalog" | "advisor" | "developer";
 let registered: {
   pathname: string;
   route: Route;

@@ -1,52 +1,63 @@
 # ForexLAB Access catalog integration
 
-The advisor catalog comes from the ForexLAB Rebate (Django) project, which is the only
-source of truth (`apps/access_catalog`, branch `codex/access-catalog`; see its
-`docs/access-catalog.md`). This site reads Django's **public, read-only JSON API** on
-the server. It never reads Django's database and keeps no copy of the catalog.
+The advisor catalog, developer profiles, performance figures and research come from the ForexLAB
+Rebate (Django) project, which is the only source of truth (`docs/access-catalog.md` there). This
+site reads Django's **public, read-only JSON API** on the server. It never reads Django's
+database and keeps no copy or fixture of the catalog.
 
-## Data contract (API version 1)
+## Data contract (API version 2)
 
 | Request | Response |
 |---|---|
-| `GET {API}/advisors/` | `{ version: 1, generatedAt, advisors: AdvisorCard[] }` |
-| `GET {API}/advisors/{slug}/` | `{ version: 1, advisor: AdvisorDetail }`, or 404 if not public |
+| `GET {API}/advisors/` | `{ version: 2, generatedAt, advisors: AdvisorCard[] }` |
+| `GET {API}/advisors/{slug}/` | `{ version: 2, advisor: AdvisorDetail }`, or 404 if not public |
+| `GET {API}/developers/{slug}/` | `{ version: 2, developer: DeveloperDetail }`, or 404 |
 
-Slugs follow the shared public slug policy `^[a-z0-9]+(?:-[a-z0-9]+)*$` (lowercase letters,
-digits, single hyphens), enforced by Django before publication and by `isSlug` here, so
-every advisor the API lists has a working detail URL.
-
-Types are in `lib/catalog.ts`. Prices are Decimal strings in USD (for example
-`"1250.00"`) and are only formatted for display, never calculated. Only published,
-complete advisors of active vendors are returned; vendor data is the public display
-name only.
+Slugs follow the shared public slug policy `^[a-z0-9]+(?:-[a-z0-9]+)*$` (`isSlug`). Types are in
+`lib/catalog.ts` and `lib/performance.ts`. License prices are not part of the API or of this site.
 
 ## Pages
 
-- **`/`**: the homepage advisor panel lists up to three published advisors with their
-  license price, plus "View all advisors". With none, it shows the existing empty state.
-- **`/advisors`**: all published advisors, or the same honest empty state.
-- **`/advisors/{slug}`**: description, dated evaluation evidence, known limitations,
-  approved broker compatibility, current license price, license and support terms. It
-  links "Get This Advisor" to the selection step in the Rebate client dashboard
-  (`/dashboard/advisors/select/{slug}/`, sign-in first). Unknown, draft and unpublished
-  slugs give 404.
+- **`/`**: the advisor panel lists up to three advisors with image, developer, platform and all-time
+  growth, and "View all N advisors".
+- **`/advisors`**: every published advisor (`components/advisors/AdvisorCard.tsx`).
+- **`/advisors/{slug}`**: product facts, key metrics, interactive track record, the developer's
+  description, ForexLAB's own review and backtests, then evaluation, compatibility and terms.
+- **`/developers/{slug}`**: profile, verified links and that developer's advisors.
 
-Authentication links go to Rebate (`lib/site.ts`). No activation flow is implied.
+Unknown and unpublished slugs give 404. If the API cannot be read, lists say that the catalog is
+temporarily unavailable and detail pages show `app/error.tsx`; an outage is never a 404. There is
+no `loading.tsx`: streaming would answer unknown slugs with status 200.
+
+## Figures and charts
+
+- Figures are shown only when the server sent them; otherwise the card says "Performance data
+  pending". A missing single figure is "Not provided".
+- `SeriesChart` draws straight lines between real dated points: nothing is smoothed or estimated.
+- Shorter periods are recalculated in the browser from the daily data and labelled so.
+- Drawdown colours (below 10%, 10–20, 20–30, 30–50, 50% and more) are a scale of the past value. There
+  are no scores or rankings.
+
+## Buttons
+
+`.fx-btn` with `--primary` or `--secondary` in `app/globals.css`. Closed actions use
+`aria-disabled="true"`, pending ones `aria-busy="true"`.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ACCESS_CATALOG_API_URL` | none, must be set | API base (server side only). No default host, so an unset variable never contacts a real environment; unset means the empty state. |
+| `ACCESS_CATALOG_API_URL` | none, must be set | API base (server side only). Needed at build time too: images are accepted only from this host. No default host, so an unset variable never contacts a real environment; unset means "unavailable". |
+| `NEXT_PUBLIC_ACCESS_INDEXABLE` | off | `true` allows search engines and fills the sitemap. Build time. |
+| `NEXT_PUBLIC_ACCESS_SITE_URL` | `https://access.ea-forexlab.com` | Base of canonical and social links. Build time. |
 | `ACCESS_CATALOG_REVALIDATE_SECONDS` | `60` | Incremental revalidation. `0` = always fresh, for local review. |
 
-If the variable is unset or the API is unreachable, the pages show the empty state and log
+If the variable is unset or the API is unreachable, the pages say that the catalog is unavailable and log
 `[access-catalog] … unavailable`. Nothing is invented or cached locally.
 
 ## Local startup
 
-1. In the Rebate project, on branch `codex/access-catalog`, start the API on a
+1. In the Rebate project, start the API on a
    disposable database (see `config/settings_catalog_local.py`):
    ```bash
    export DJANGO_SETTINGS_MODULE=config.settings_catalog_local   # PowerShell: $env:DJANGO_SETTINGS_MODULE = "config.settings_catalog_local"

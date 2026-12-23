@@ -1,5 +1,8 @@
+import Link from "next/link";
+
+import { CatalogImage, currentAvailability, Growth } from "@/components/advisors/parts";
 import type { AdvisorCard } from "@/lib/catalog";
-import { formatPrice } from "@/lib/catalog";
+import { withFigures } from "@/lib/performance";
 import { ctaAttributes } from "@/lib/analytics";
 import { asset, links } from "@/lib/site";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
@@ -50,9 +53,9 @@ const roles = [
   },
 ];
 
-export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
+export function RolesSection({ advisors = [], available = true }: { advisors?: AdvisorCard[]; available?: boolean }) {
   const hasAdvisors = advisors.length > 0;
-  const isDemo = advisors.some((advisor) => advisor.demo);
+  const comingSoon = advisors.length > 0 && advisors.every((advisor) => currentAvailability(advisor) === "coming_soon");
   return (
     <section
       id="mechanism"
@@ -472,7 +475,7 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
                   "
                 />
 
-                <span>{isDemo ? "Demo · Fictional advisors" : "Advisor Catalog"}</span>
+                <span>Advisor Catalog</span>
               </div>
 
               <h3
@@ -499,9 +502,9 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
                 <>
                 <ul
                   data-px="roles.investgpt.advisors"
-                  aria-label={isDemo ? "Fictional demo advisors" : "Published advisors"}
+                  aria-label="Published advisors"
                   className="
-                    mt-6 w-full max-w-[460px]
+                    mt-6 grid w-full max-w-[460px] gap-2
 
                     lg:mt-[calc(var(--u)*22)]
                     lg:w-[calc(var(--u)*430)]
@@ -509,68 +512,23 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
                   "
                 >
                   {advisors.slice(0, PANEL_LIMIT).map((advisor) => (
-                    <li key={advisor.slug} className="border-t border-white/35 last:border-b">
-                      <a
-                        href={`/advisors/${advisor.slug}`}
-                        {...ctaAttributes("roles_advisor", "advisor_detail", advisor.slug)}
-                        className="
-                          group block py-[11px]
-
-                          lg:py-[calc(var(--u)*10)]
-                        "
-                      >
-                        <span className="flex items-baseline justify-between gap-4">
-                          <span
-                            className="
-                              text-[15px] font-bold leading-[20px]
-                              group-hover:underline group-hover:underline-offset-2
-
-                              lg:text-[calc(var(--u)*15)]
-                              lg:leading-[calc(var(--u)*20)]
-                            "
-                          >
-                            {advisor.name}
-                          </span>
-                          <span
-                            className="
-                              shrink-0 text-[13px] font-bold leading-[20px]
-
-                              lg:text-[calc(var(--u)*13)]
-                              lg:leading-[calc(var(--u)*20)]
-                            "
-                          >
-                            <span className="mr-[6px] text-[11px] font-normal text-white/80 lg:text-[calc(var(--u)*11)]">{advisor.demo ? "Example price" : "No upfront payment"}</span>
-                            {formatPrice(advisor.currentPrice)}
-                          </span>
-                        </span>
-                        <span
-                          className="
-                            mt-[3px] block truncate text-[12px] leading-[17px] text-white/85
-
-                            lg:mt-[calc(var(--u)*3)]
-                            lg:text-[calc(var(--u)*12)]
-                            lg:leading-[calc(var(--u)*17)]
-                          "
-                        >
-                          {advisor.platforms.join(" / ")} · by {advisor.vendor.displayName} · {advisor.shortDescription}
-                        </span>
-                      </a>
-                    </li>
+                    <PanelAdvisor key={advisor.slug} advisor={advisor} />
                   ))}
                 </ul>
                 <p
-                  data-px="roles.investgpt.price-note"
+                  data-px="roles.investgpt.note"
                   className="
                     mt-3 max-w-[460px] text-[12px] leading-[17px] text-white/85
 
                     lg:mt-[calc(var(--u)*10)]
-                    lg:w-[calc(var(--u)*430)]
+                    lg:w-[calc(var(--u)*390)]
                     lg:max-w-none
                     lg:text-[calc(var(--u)*12)]
                     lg:leading-[calc(var(--u)*17)]
                   "
                 >
-                  {isDemo ? "Fictional advisors and example prices. No licenses are offered in this preview." : "License prices are not paid upfront. Covering a price does not grant ownership or permanent access."}
+                  {comingSoon ? "License selection is not open yet. " : ""}Growth is all-time, from the monitoring source named on each advisor
+                  page. Past performance does not predict future results.
                 </p>
                 </>
               ) : (
@@ -585,7 +543,9 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
                     lg:leading-[calc(var(--u)*18)]
                   "
                 >
-                  The first advisors are in evaluation. Listings appear only when approved.
+                  {available
+                    ? "The first advisors are in evaluation. Listings appear only when approved."
+                    : "The advisor catalog is temporarily unavailable. Please try again in a few minutes."}
                 </p>
               )}
 
@@ -603,7 +563,7 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
               >
                 <li>→ &nbsp; Dated test evidence and known limits</li>
                 <li>→ &nbsp; Compatible brokers and account types</li>
-                <li>→ &nbsp; Approved license price and support terms</li>
+                <li>→ &nbsp; Approved license and support terms</li>
               </ul>
               )}
 
@@ -623,7 +583,7 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
                     lg:text-[calc(var(--u)*13)]
                   "
                 >
-                  {`View all ${advisors.length > PANEL_LIMIT ? `${advisors.length} ` : ""}advisors`}
+                  {advisors.length === 1 ? "View the advisor" : `View all ${advisors.length} advisors`}
                   &nbsp; →
                 </a>
               ) : (
@@ -648,6 +608,56 @@ export function RolesSection({ advisors = [] }: { advisors?: AdvisorCard[] }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** One advisor on a white row, so the growth colours stay readable on the blue panel. */
+function PanelAdvisor({ advisor }: { advisor: AdvisorCard }) {
+  const figures = withFigures(advisor.performance);
+  const { developer } = advisor;
+  return (
+    <li
+      className="
+        relative flex items-center gap-3 rounded-[12px] bg-white p-[10px] pr-4 text-black
+        transition-shadow duration-300 hover:shadow-[0_12px_26px_-12px_rgba(6,24,74,0.65)]
+      "
+    >
+      <CatalogImage src={advisor.image} name={advisor.name} size={44} />
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/advisors/${advisor.slug}`}
+          {...ctaAttributes("roles_advisor", "advisor_detail", advisor.slug)}
+          className="block text-[15px] font-bold leading-[19px] after:absolute after:inset-0 after:rounded-[12px] after:content-[''] hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-white"
+        >
+          {advisor.name}
+        </Link>
+        <p className="mt-[2px] text-[12px] leading-[17px] text-[#555]">
+          by{" "}
+          {developer.slug ? (
+            <Link
+              href={`/developers/${developer.slug}`}
+              {...ctaAttributes("roles_developer", "developer")}
+              className="relative z-10 text-[#17387f] underline decoration-[#17387f]/30 underline-offset-2 hover:decoration-current"
+            >
+              {developer.displayName}
+            </Link>
+          ) : (
+            developer.displayName
+          )}{" "}
+          · <span className="whitespace-nowrap">{advisor.platforms.join(" / ")}</span>
+        </p>
+      </div>
+      <p className="shrink-0 text-right">
+        {figures ? (
+          <>
+            <Growth value={figures.growthPct} className="block text-[18px] font-black leading-[21px] tracking-[-0.02em]" />
+            <span className="text-[11px] leading-[14px] text-[#5f6775]">all-time growth</span>
+          </>
+        ) : (
+          <span className="block max-w-[92px] text-[11px] leading-[14px] text-[#5f6775]">Performance data pending</span>
+        )}
+      </p>
+    </li>
   );
 }
 

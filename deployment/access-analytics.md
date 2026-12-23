@@ -48,7 +48,7 @@ changing it is an owner decision (shared plan, section 7).
   jumps do not remount and send nothing. A page restored from the back/forward cache
   (`pageshow` with `persisted`) sends the same visit once.
 - **Paths and titles come from the page, never from the URL or `document.title`:**
-  `/`, `/advisors`, `/advisors/<slug>` (published listing or labeled demo fixture; slug
+  `/`, `/advisors`, `/advisors/<slug>`, `/developers/<slug>` (published records only; slug
   validated) and the page's own title (the same constant as its metadata).
   `page_location` = origin + that path + campaign parameters with safe values only (same
   rules and examples as Rebate: `tests/analytics/campaign-value-examples.json`);
@@ -82,19 +82,18 @@ still require "Page changes based on browser history events" to be off (above).
 | Event | Parameters |
 |---|---|
 | `page_view` | `page_location`, `page_referrer`, `page_title`, `catalog_mode` |
-| `access_cta_click` | `cta_placement`, `destination` (`advisors_section`, `catalog`, `advisor_detail`), `advisor_slug`, `catalog_mode` |
+| `access_cta_click` | `cta_placement`, `destination` (`advisors_section`, `catalog`, `advisor_detail`, `developer`, `track_record`), `advisor_slug`, `catalog_mode` |
 | `catalog_view` | `catalog_mode` |
 | `advisor_view` | `advisor_slug`, `catalog_mode` |
 | `rebate_handoff_click` | `cta_placement`, `destination` (`login`, `dashboard`, `register`, `vendor_portal`, `support`, `rebate_home`), `advisor_slug`, `catalog_mode` |
 
 Placements: `hero_primary`, `hero_login`, `header_login`, `header_vendor`,
-`roles_advisor`, `roles_view_all`, `roles_create_account`, `catalog_card`,
+`roles_advisor`, `roles_developer`, `roles_view_all`, `roles_create_account`, `catalog_card`, `catalog_card_developer`,
 `catalog_empty_create_account`, `advisor_detail_back`, `advisor_detail_get_advisor`,
-`advisor_detail_create_account`, `final_cta`, `faq_setup_request`, `footer_login`,
+`advisor_detail_create_account`, `advisor_detail_developer`, `advisor_detail_track_record`, `final_cta`, `faq_setup_request`, `footer_login`,
 `footer_vendor`, `footer_register`, `footer_dashboard`, `footer_rebate`.
 
-No UTMs on links to Rebate or the main site. Demo engagement (`catalog_mode=demo`) is
-reported separately from live.
+No UTMs on links to Rebate or the main site. Developer pages send `page_view` only.
 
 ## Checks
 

@@ -230,28 +230,14 @@ export function FinalCTA() {
               href={links.register}
               analytics={{ placement: "final_cta", destination: "register" }}
               className="
+                fx-btn
+                fx-btn--primary
                 mt-12
-                inline-flex
-
-                h-[38px]
-                items-center justify-center
-
-                rounded-[11px]
-                bg-white
-                px-6
-
-                text-[13px]
-                font-bold
-                leading-none
-                text-black
-
-                transition-transform
-                duration-200
-                hover:scale-[1.03]
+                min-w-[150px]
 
                 lg:mt-[calc(var(--u)*46)]
-                lg:h-[calc(var(--u)*35)]
-                lg:w-[calc(var(--u)*110)]
+                lg:h-[calc(var(--u)*44)]
+                lg:w-[calc(var(--u)*150)]
 
                 lg:rounded-[calc(var(--u)*11)]
                 lg:px-0
@@ -259,7 +245,7 @@ export function FinalCTA() {
                 lg:text-[calc(var(--u)*13)]
               "
             >
-              Get Access
+              Get Access <span aria-hidden="true" className="fx-btn-arrow">→</span>
             </OnboardingAction>
           </div>
         </div>

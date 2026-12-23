@@ -7,6 +7,7 @@
  *
  *   GET {ACCESS_CATALOG_API_URL}/advisors/          -> { version, generatedAt, advisors: AdvisorCard[] }
  *   GET {ACCESS_CATALOG_API_URL}/advisors/{slug}/   -> { version, advisor: AdvisorDetail }  (404 if not public)
+ *   GET {ACCESS_CATALOG_API_URL}/developers/{slug}/ -> { version, developer: DeveloperDetail }  (404 if not public)
  *
  * ACCESS_CATALOG_API_URL must be set explicitly (for example
  * https://rebate.ea-forexlab.com/api/access/catalog in production, or a local Django
@@ -14,32 +15,45 @@
  * send requests to a real environment. Unset = catalog unavailable = empty state.
  * ACCESS_CATALOG_REVALIDATE_SECONDS (default 60; 0 = no caching, for local review).
  *
- * If the API cannot be reached the page shows the honest empty state. Explicit
- * ACCESS_CATALOG_DEMO=true instead selects labeled fictional presentation fixtures,
- * only with onboarding closed. Demo data is never an API-error fallback.
+ * If the API cannot be reached, lists say that the catalog is temporarily unavailable and a
+ * single page fails with an error, never with "not found". There is no fallback data: every
+ * advisor, figure and image shown comes from Django. License prices are not part of the API.
  *
  * Import only from server components (pages/layouts): the API URL is server config.
  */
 import { unstable_rethrow } from "next/navigation";
 
-import { MAIN_SITE_URL } from "@/lib/site";
-import { getDemoCatalog } from "@/lib/demo-catalog";
+import type { Performance, PerformanceDetail, Point } from "@/lib/performance";
+import { MAIN_SITE_URL, REBATE_URL } from "@/lib/site";
 
-export const CATALOG_API_VERSION = 1;
+export const CATALOG_API_VERSION = 2;
 
-export type Price = { amount: string; currency: "USD"; effectiveFrom: string };
+export type Developer = { displayName: string; slug: string | null; avatar: string | null };
+export type Availability = "open" | "coming_soon" | "paused";
 
 export type AdvisorCard = {
-  /** Fictional, explicitly enabled presentation fixture; never an API fallback. */
-  demo?: true;
   slug: string;
   name: string;
-  vendor: { displayName: string };
+  developer: Developer;
+  image: string | null;
   shortDescription: string;
   platforms: string[];
+  instruments: string[];
+  timeframes: string[];
+  tradingStyle: string;
   brokers: string[];
-  currentPrice: Price;
+  availability: Availability;
+  performance: Performance | null;
   publishedAt: string | null;
+};
+
+export type DeveloperDetail = Developer & {
+  bio: string;
+  websiteUrl: string | null;
+  mql5Url: string | null;
+  myfxbookUrl: string | null;
+  advisorCount: number;
+  advisors: AdvisorCard[];
 };
 
 export type Evidence = {
@@ -53,10 +67,53 @@ export type Evidence = {
 
 export type Compatibility = { broker: string; accountType: string; platform: string; note: string };
 
-export type AdvisorDetail = AdvisorCard & {
+export type Review = {
+  reviewedOn: string;
+  version: string;
+  tradingLogic: string;
+  strengths: string[];
+  weaknesses: string[];
+  riskAnalysis: string;
+  gridMartingale: string;
+  gridMartingaleNote: string;
+  sensitivity: string;
+  testingResults: string;
+  conclusion: string;
+};
+
+export type Backtest = {
+  title: string;
+  platform: string;
+  version: string;
+  symbol: string;
+  timeframe: string;
+  periodStart: string;
+  periodEnd: string;
+  testedOn: string;
+  totalTrades: number | null;
+  netProfitPct: number | null;
+  profitFactor: number | null;
+  maxDrawdownPct: number | null;
+  drawdownLevel: 1 | 2 | 3 | 4 | 5 | null;
+  drawdownBasis: "equity" | "balance" | "provider";
+  historyQuality: string;
+  dataProvider: string;
+  commission: string;
+  spread: string;
+  notes: string;
+  curve: [day: string, balance: number, equity: number | null][];
+  reportUrl: string | null;
+};
+
+export type AdvisorDetail = Omit<AdvisorCard, "performance"> & {
+  performance: PerformanceDetail | null;
   description: string;
+  currentVersion: string;
+  mql5ProductUrl: string | null;
   evaluationSummary: string;
   evidence: Evidence[];
+  review: Review | null;
+  backtests: Backtest[];
   knownLimitations: string;
   compatibility: Compatibility[];
   licenseTerms: string;
@@ -65,6 +122,8 @@ export type AdvisorDetail = AdvisorCard & {
   /** Optional ForexLAB-managed article on the EA ForexLab main site; null when absent. */
   analysisUrl?: string | null;
 };
+
+export type Catalog = { advisors: AdvisorCard[]; available: boolean };
 
 let warnedMissingUrl = false;
 
@@ -96,64 +155,96 @@ const fetchOptions = (): RequestInit & { next?: { revalidate: number } } => {
 // published advisor. Keep the two patterns identical.
 const isSlug = (value: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 
-export async function getPublishedAdvisors(): Promise<AdvisorCard[]> {
-  const demo = getDemoCatalog(process.env);
-  if (demo) return demo;
+/** Images come from the catalog server's media folder; any other path is ignored. */
+export const MEDIA_PATH = "/media/access_catalog/";
+const image = (path: string | null): string | null => {
   const base = apiBase();
-  if (!base) {
-    return [];
-  }
+  return base && path?.startsWith(MEDIA_PATH) ? new URL(path, base).toString() : null;
+};
+
+const developer = <T extends Developer>(value: T): T => ({
+  ...value,
+  avatar: image(value.avatar),
+  slug: value.slug && isSlug(value.slug) ? value.slug : null,
+});
+const card = <T extends { image: string | null; developer: Developer }>(value: T): T => ({
+  ...value,
+  image: image(value.image),
+  developer: developer(value.developer),
+});
+
+class CatalogUnavailable extends Error {}
+
+/** The payload's `key`, or null for 404. Throws CatalogUnavailable for anything else. */
+async function read<T>(path: string, key: string): Promise<T | null> {
+  const base = apiBase();
+  if (!base) throw new CatalogUnavailable("ACCESS_CATALOG_API_URL is not set");
+  let problem: string;
   try {
-    const response = await fetch(`${base}/advisors/`, fetchOptions());
-    if (!response.ok) {
-      console.error(`[access-catalog] advisor list returned HTTP ${response.status}`);
-      return [];
+    const response = await fetch(`${base}${path}`, fetchOptions());
+    if (response.status === 404) return null;
+    if (response.ok) {
+      const body = await response.json();
+      if (body?.version === CATALOG_API_VERSION && body[key]) return body[key] as T;
+      problem = "unexpected payload";
+    } else {
+      problem = `HTTP ${response.status}`;
     }
-    const body = await response.json();
-    if (body?.version !== CATALOG_API_VERSION || !Array.isArray(body.advisors)) {
-      console.error("[access-catalog] unexpected advisor list payload");
-      return [];
-    }
-    return body.advisors as AdvisorCard[];
   } catch (error) {
     // Let Next.js control-flow signals (dynamic rendering, notFound, redirect) through.
     unstable_rethrow(error);
-    console.error("[access-catalog] advisor list unavailable:", (error as Error).message);
-    return [];
+    problem = (error as Error).message;
+  }
+  console.error(`[access-catalog] ${path}: ${problem}`);
+  throw new CatalogUnavailable(problem);
+}
+
+/** Published advisors; `available: false` when the catalog could not be read. */
+export async function getCatalog(): Promise<Catalog> {
+  try {
+    const advisors = await read<AdvisorCard[]>("/advisors/", "advisors");
+    return Array.isArray(advisors) ? { advisors: advisors.map(card), available: true } : { advisors: [], available: false };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { advisors: [], available: false };
   }
 }
 
-/** null when the advisor is not public (404) or the API is unavailable. */
+/** null when the advisor is not public. Throws when the catalog cannot be read. */
 export async function getPublishedAdvisor(slug: string): Promise<AdvisorDetail | null> {
   if (!isSlug(slug)) return null;
-  const demo = getDemoCatalog(process.env);
-  if (demo) return demo.find((advisor) => advisor.slug === slug) ?? null;
-  const base = apiBase();
-  if (!base) {
-    return null;
-  }
+  const advisor = await read<AdvisorDetail>(`/advisors/${slug}/`, "advisor");
+  return advisor && card(advisor);
+}
+
+/** null when the developer has no public page. Throws when the catalog cannot be read. */
+export async function getDeveloper(slug: string): Promise<DeveloperDetail | null> {
+  if (!isSlug(slug)) return null;
+  const found = await read<DeveloperDetail>(`/developers/${slug}/`, "developer");
+  return found && { ...developer(found), advisors: found.advisors.map(card) };
+}
+
+/** Public download address of an original tester report. */
+export const reportHref = (path: string | null): string | null =>
+  path && /^\/api\/access\/catalog\/backtests\/[0-9a-f-]{36}\/report\/$/.test(path) ? `${REBATE_URL}${path}` : null;
+
+/** An https link from the catalog on one of `hosts` ("www." accepted), or null. */
+export function safeLink(value: string | null | undefined, hosts?: string[]): string | null {
   try {
-    const response = await fetch(`${base}/advisors/${slug}/`, fetchOptions());
-    if (response.status === 404) {
-      return null;
-    }
-    if (!response.ok) {
-      console.error(`[access-catalog] advisor ${slug} returned HTTP ${response.status}`);
-      return null;
-    }
-    const body = await response.json();
-    if (body?.version !== CATALOG_API_VERSION || !body.advisor) {
-      console.error(`[access-catalog] unexpected payload for advisor ${slug}`);
-      return null;
-    }
-    return body.advisor as AdvisorDetail;
-  } catch (error) {
-    // Let Next.js control-flow signals (dynamic rendering, notFound, redirect) through.
-    unstable_rethrow(error);
-    console.error(`[access-catalog] advisor ${slug} unavailable:`, (error as Error).message);
+    const url = new URL(value ?? "");
+    const ok = url.protocol === "https:" && !url.username && !url.password && (!hosts || hosts.includes(url.hostname.replace(/^www\./, "")));
+    return ok ? url.toString() : null;
+  } catch {
     return null;
   }
 }
+
+export const PROVIDER_HOSTS = ["mql5.com", "myfxbook.com"];
+
+export const curveSeries = (curve: Backtest["curve"]): { balance: Point[]; equity: Point[] } => ({
+  balance: curve.map(([day, balance]) => [day, balance]),
+  equity: curve.flatMap(([day, , equity]) => (equity === null ? [] : [[day, equity] as Point])),
+});
 
 /**
  * The analysis link only if it is an article on the configured EA ForexLab main site
@@ -182,18 +273,12 @@ export function safeAnalysisUrl(value: string | null | undefined): string | null
   }
 }
 
-/** "$1,234.50": display formatting only; the Decimal string from Django is the value. */
-export function formatPrice(price: Price) {
-  const [whole, cents = "00"] = price.amount.split(".");
-  return `$${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${cents.padEnd(2, "0").slice(0, 2)}`;
-}
-
 export function formatDate(value: string | null) {
   if (!value) {
     return "";
   }
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
     day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
   });
 }

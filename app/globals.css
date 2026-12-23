@@ -199,3 +199,159 @@
     width: auto;
   }
 }
+
+/* ==============================================================
+   Buttons (fx-btn). Primary uses the brand's blue to cyan range;
+   secondary is quiet. A closed action (aria-disabled) is plain, so
+   it never looks available. In the components layer: utility classes
+   on the element still set its size.
+============================================================== */
+@layer components {
+  .fx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      background-position 320ms ease,
+      box-shadow 320ms ease,
+      border-color 200ms ease,
+      background-color 200ms ease;
+  }
+
+  .fx-btn--primary {
+    color: #ffffff;
+    background-image: linear-gradient(100deg, #1d4fd7 0%, #2563eb 45%, #0a78ad 100%);
+    background-size: 150% 100%;
+    box-shadow: 0 6px 16px -8px rgba(29, 79, 215, 0.55);
+  }
+
+  .fx-btn--primary:hover {
+    background-position: 100% 0;
+    box-shadow: 0 10px 22px -8px rgba(10, 120, 173, 0.6);
+  }
+
+  .fx-btn--secondary {
+    color: #17387f;
+    border: 1px solid #bccdf5;
+    background-color: #ffffff;
+  }
+
+  .fx-btn--secondary:hover {
+    border-color: #2563eb;
+    background-color: #f3f7ff;
+  }
+
+  .fx-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+  }
+
+  .fx-btn[aria-disabled="true"],
+  .fx-btn:disabled {
+    color: #5a6478;
+    background: #e9edf5;
+    border: 1px solid #d5dce9;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .fx-btn[aria-busy="true"] {
+    pointer-events: none;
+    opacity: 0.75;
+  }
+
+  .fx-btn[aria-busy="true"]::after {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: fx-spin 700ms linear infinite;
+  }
+
+  .fx-btn-arrow {
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .fx-btn:hover .fx-btn-arrow {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes fx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==============================================================
+   Performance figures and charts (components/advisors). The same
+   drawdown scale is used in the Rebate client dashboard
+   (static/css/advisors.css there): below 10%, 10-20, 20-30, 30-50,
+   50% and more. The number is always written next to the colour.
+============================================================== */
+.growth-positive {
+  color: #0a7a3f;
+}
+
+.growth-negative {
+  color: #b3261e;
+}
+
+.dd-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 7px;
+}
+
+.dd-1 { background: #f6e3e1; color: #8f3f3a; }
+.dd-2 { background: #edb5b0; color: #7a1f1b; }
+.dd-3 { background: #cf3a33; color: #ffffff; }
+.dd-4 { background: #b3121d; color: #ffffff; }
+.dd-5 { background: #5e0b1b; color: #ffffff; }
+
+.chart-plot:focus {
+  outline: none;
+}
+
+.chart-plot:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.chart-reveal {
+  animation: chart-reveal 950ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-reveal {
+    animation: none;
+  }
+
+  .fx-btn,
+  .fx-btn-arrow {
+    transition: none;
+  }
+
+  .fx-btn:hover .fx-btn-arrow {
+    transform: none;
+  }
+}
