@@ -61,9 +61,9 @@ export function SubpageBackdrop() {
 /** Section label with the black dot used throughout the homepage. */
 export function DotLabel({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
   return (
-    <p className="flex items-center gap-2 text-[13px] font-medium leading-none">
+    <span className="flex items-center gap-2 text-[13px] font-medium leading-none">
       <span aria-hidden="true" className={`h-[7px] w-[7px] rounded-full ${light ? "bg-white" : "bg-black"}`} />
       {children}
-    </p>
+    </span>
   );
 }

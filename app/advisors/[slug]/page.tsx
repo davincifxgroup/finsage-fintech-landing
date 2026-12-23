@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Arrow, AVAILABILITY, currentAvailability, CatalogImage, Drawdown, ExternalLink, Growth, NotProvided } from "@/components/advisors/parts";
+import { Backtests, IndependentReview } from "@/components/advisors/Research";
+import { TrackRecord } from "@/components/advisors/TrackRecord";
+import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
 import { DotLabel, SubpageBackdrop, SubpageHeader } from "@/components/catalog/SubpageHeader";
 import { Footer } from "@/components/shared/Footer";
-import { formatDate, formatPrice, getPublishedAdvisor, safeAnalysisUrl } from "@/lib/catalog";
-import { ACCESS_ONBOARDING_OPEN, advisorTitle, links, selectAdvisorUrl } from "@/lib/site";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
-import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
 import { ctaAttributes } from "@/lib/analytics";
+import { formatDate, getPublishedAdvisor, PROVIDER_HOSTS, safeAnalysisUrl, safeLink, type AdvisorDetail } from "@/lib/catalog";
+import { formatDay, formatPercent, monitoringPeriod, originText, stateText, withFigures } from "@/lib/performance";
+import { ACCESS_URL, advisorTitle, links, selectAdvisorUrl } from "@/lib/site";
 
 type Params = { slug: string };
 
@@ -21,15 +25,45 @@ type Params = { slug: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const advisor = await getPublishedAdvisor((await params).slug);
-  return advisor
-    ? { title: advisorTitle(advisor), description: advisor.shortDescription }
-    : { title: "Advisor not found | ForexLAB Access" };
+  if (!advisor) return { title: "Advisor not found | ForexLAB Access" };
+  const title = advisorTitle(advisor);
+  const description = `${advisor.shortDescription} Monitored track record and independent research. No upfront license payment.`;
+  const url = `/advisors/${advisor.slug}`;
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
+}
+
+/** Structured data without an offer, a price or a rating: none is published. */
+function structuredData(advisor: AdvisorDetail) {
+  const { developer } = advisor;
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: advisor.name,
+    description: advisor.shortDescription,
+    applicationCategory: "FinanceApplication",
+    operatingSystem: advisor.platforms.map((platform) => (platform === "MT4" ? "MetaTrader 4" : "MetaTrader 5")).join(", "),
+    url: `${ACCESS_URL}/advisors/${advisor.slug}`,
+    ...(advisor.currentVersion ? { softwareVersion: advisor.currentVersion } : {}),
+    author: { "@type": "Person", name: developer.displayName, ...(developer.slug ? { url: `${ACCESS_URL}/developers/${developer.slug}` } : {}) },
+  }).replace(/</g, "\\u003c");
+}
+
+const DRAWDOWN_BASIS = { equity: "by equity", balance: "by closed balance", provider: "provider’s method" };
+
+function Metric({ label, children, note }: { label: string; children: React.ReactNode; note?: string }) {
+  return (
+    <div className="bg-white p-5">
+      <dt className="text-[12px] text-[#5f6775]">{label}</dt>
+      <dd className="mt-2 text-[22px] font-black leading-[28px] tracking-[-0.02em] tabular-nums">{children}</dd>
+      {note ? <dd className="mt-1 text-[11px] leading-[15px] text-[#5f6775]">{note}</dd> : null}
+    </div>
+  );
 }
 
 function Block({ label, children, id }: { label: string; children: React.ReactNode; id?: string }) {
   return (
     <section id={id} className="grid gap-5 border-t border-black/15 py-10 lg:grid-cols-[260px_1fr] lg:gap-12 lg:py-12">
-      <DotLabel>{label}</DotLabel>
+      <h2 className="self-start lg:pt-[3px]"><DotLabel>{label}</DotLabel></h2>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -45,93 +79,180 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
     notFound();
   }
   const analysisUrl = safeAnalysisUrl(advisor.analysisUrl);
-  // A detail page exists only for a listed advisor: demo fixture or live listing.
-  const catalogMode = advisor.demo ? "demo" : "live";
+  const productUrl = safeLink(advisor.mql5ProductUrl, ["mql5.com"]);
+  const { developer, performance } = advisor;
+  const figures = withFigures(performance);
+  const source = safeLink(performance?.sourceUrl, PROVIDER_HOSTS);
+  const availability = currentAvailability(advisor);
+  const isOpen = availability === "open";
+  const facts = [
+    ["Platform", advisor.platforms.map((platform) => (platform === "MT4" ? "MetaTrader 4" : "MetaTrader 5")).join(", ")],
+    ["Instruments", advisor.instruments.join(", ")],
+    ["Timeframes", advisor.timeframes.join(", ")],
+    ["Trading style", advisor.tradingStyle],
+    ["Current version", advisor.currentVersion],
+  ].filter(([, value]) => value);
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-white [font-family:Lato,Arial,sans-serif]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(advisor) }} />
       <SubpageBackdrop />
       <SubpageHeader />
-      <AnalyticsPage route="advisor" catalogMode={catalogMode} advisorSlug={advisor.slug} title={advisorTitle(advisor)} />
+      <AnalyticsPage route="advisor" catalogMode="live" slug={advisor.slug} title={advisorTitle(advisor)} />
 
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 pb-20 sm:px-8 lg:px-[60px]">
         <Link href="/advisors" {...ctaAttributes("advisor_detail_back", "catalog")} className="mt-10 inline-flex text-[13px] font-bold lg:mt-14">
           ← All advisors
         </Link>
 
-        {/* Intro + price */}
-        <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[1fr_380px] lg:items-start lg:gap-16">
+        <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[1fr_360px] lg:items-start lg:gap-16">
           <div className="min-w-0">
-            <DotLabel>{advisor.demo ? "Demo · Fictional advisor" : "Advisor Catalog"}</DotLabel>
-            <h1 className="mt-6 text-[44px] font-black leading-[0.98] tracking-[-0.045em] sm:text-[58px] lg:text-[72px]">
-              {advisor.name}
-            </h1>
-            <p className="mt-5 text-[14px] text-[#555]">
-              by <span className="font-bold text-black">{advisor.vendor.displayName}</span>
-              <span className="mx-2 text-black/30">·</span>
-              {advisor.platforms.join(" / ")}
-            </p>
+            <CatalogImage src={advisor.image} name={advisor.name} size={88} />
+            <h1 className="mt-6 text-[42px] font-black leading-[0.98] tracking-[-0.045em] sm:text-[56px] lg:text-[66px]">{advisor.name}</h1>
+            <div className="mt-5 flex items-center gap-3 text-[14px] text-[#555]">
+              <CatalogImage src={developer.avatar} name={developer.displayName} size={32} round />
+              <span>
+                by{" "}
+                {developer.slug ? (
+                  <Link href={`/developers/${developer.slug}`} {...ctaAttributes("advisor_detail_developer", "developer")} className="font-bold text-[#17387f] hover:underline hover:underline-offset-4">
+                    {developer.displayName}
+                  </Link>
+                ) : (
+                  <span className="font-bold text-black">{developer.displayName}</span>
+                )}
+              </span>
+            </div>
             <p className="mt-6 max-w-[620px] text-[17px] leading-[27px] text-[#333]">{advisor.shortDescription}</p>
-            <ul className="mt-7 flex flex-wrap gap-[2px]" aria-label="Platforms and brokers">
-              {advisor.platforms.map((platform) => (
-                <li key={platform} className="inline-flex h-[27px] items-center rounded-[5px] bg-black px-[13px] text-[11px] text-white">
-                  {platform}
-                </li>
+            <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 text-[14px] sm:grid-cols-3">
+              {facts.map(([label, value]) => (
+                <div key={label} className={label === "Trading style" ? "col-span-2 sm:col-span-1" : undefined}>
+                  <dt className="text-[12px] text-[#5f6775]">{label}</dt>
+                  <dd className="mt-1 font-bold leading-[20px]">{value}</dd>
+                </div>
               ))}
-              {advisor.brokers.map((broker) => (
-                <li key={broker} className="inline-flex h-[27px] items-center rounded-[5px] bg-[#f3f3f5] px-[13px] text-[11px] text-[#555]">
-                  {broker}
-                </li>
-              ))}
-            </ul>
+            </dl>
           </div>
 
-          <aside aria-label="License price" className="rounded-[6px] bg-[#f4f4f6] p-7 lg:sticky lg:top-8">
-            <p className="text-[12px] text-[#707070]">{advisor.demo ? "Example license price" : <>License price · <span className="font-bold text-black">No upfront payment</span></>}</p>
-            <p className="mt-2 text-[44px] font-black leading-none tracking-[-0.04em]">{formatPrice(advisor.currentPrice)}</p>
-            <p className="mt-2 text-[12px] text-[#707070]">
-              {advisor.currentPrice.currency} · {advisor.demo ? "illustrative price only" : `in effect since ${formatDate(advisor.currentPrice.effectiveFrom)}`}
+          <aside aria-label="Access" className="rounded-[14px] border border-[#dbe4f7] bg-gradient-to-b from-[#f4f8ff] to-white p-7 lg:sticky lg:top-8">
+            <p className="text-[24px] font-black leading-[27px] tracking-[-0.03em]">No upfront license payment</p>
+            <p className="mt-4 text-[13px] leading-[20px] text-[#333]">
+              Broker partner commission funds the service. Access continues while your account stays eligible; it is not ownership
+              and not permanent. Access accounts do not earn cashback.
             </p>
-            <p className="mt-6 text-[13px] leading-[20px] text-[#333]">
-              No upfront payment: broker partner commission funds the service and this price is never invoiced. Covering it
-              does not grant ownership or permanent access; access continues while your account stays eligible. Access
-              accounts do not earn cashback.
+            <p className="mt-5 rounded-[9px] border border-[#e1e6ef] bg-white px-4 py-3 text-[12px] leading-[18px] text-[#444]">
+              {isOpen
+                ? "Select this advisor in your ForexLAB dashboard, then choose the trading account. ForexLAB confirms the account, and the developer issues a license bound to it."
+                : availability === "paused"
+                  ? "New selections are paused. Existing licenses are not affected."
+                  : "This is a research profile. License selection for this advisor is not open yet."}
             </p>
-            <div className="mt-6 rounded-[5px] bg-white px-4 py-3 text-[12px] leading-[18px] text-[#555]">
-              {advisor.demo ? (
-                <>Fictional listing for demonstration only. No software or license is available, and this example cannot be selected.</>
-              ) : (
-                <>Select this advisor in your ForexLAB dashboard, then choose the trading account. ForexLAB confirms the
-                account, and the developer issues a license bound to it. New here? Create an account first.</>
-              )}
-            </div>
-            <div className="mt-6 flex flex-col gap-[3px]">
-              <OnboardingAction
-                href={selectAdvisorUrl(advisor.slug)}
-                analytics={{ placement: "advisor_detail_get_advisor", destination: "dashboard", advisorSlug: advisor.slug }}
-                className="flex h-[42px] items-center justify-center rounded-[11px] bg-black text-[13px] font-bold text-white">
-                Get This Advisor →
-              </OnboardingAction>
-              {ACCESS_ONBOARDING_OPEN ? (
-                <a
-                  href={links.register}
-                  {...ctaAttributes("advisor_detail_create_account", "register")}
-                  className="flex h-[42px] items-center justify-center rounded-[11px] border border-black text-[13px] font-bold"
+            <div className="mt-6 flex flex-col gap-3">
+              {isOpen ? (
+                <OnboardingAction
+                  href={selectAdvisorUrl(advisor.slug)}
+                  analytics={{ placement: "advisor_detail_get_advisor", destination: "dashboard", advisorSlug: advisor.slug }}
+                  className="fx-btn fx-btn--primary"
                 >
+                  Get This Advisor <Arrow />
+                </OnboardingAction>
+              ) : (
+                <span role="link" aria-disabled="true" className="fx-btn fx-btn--primary">{AVAILABILITY[availability]}</span>
+              )}
+              {performance?.track ? (
+                <a href="#track-record" {...ctaAttributes("advisor_detail_track_record", "track_record", advisor.slug)} className={`fx-btn ${isOpen ? "fx-btn--secondary" : "fx-btn--primary"}`}>
+                  View Track Record <Arrow />
+                </a>
+              ) : null}
+              {isOpen ? (
+                <a href={links.register} {...ctaAttributes("advisor_detail_create_account", "register")} className="fx-btn fx-btn--secondary">
                   Create Account
                 </a>
               ) : null}
             </div>
+            {productUrl ? (
+              <p className="mt-5 text-[13px] font-bold">
+                <ExternalLink href={productUrl}>Original product page on MQL5</ExternalLink>
+              </p>
+            ) : null}
           </aside>
         </div>
 
+        <section aria-labelledby="metrics-title" className="mt-14 lg:mt-16">
+          <h2 id="metrics-title" className="sr-only">Key metrics</h2>
+          {figures ? (
+            <>
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-[#e1e6ef] bg-[#e1e6ef] sm:grid-cols-3 lg:grid-cols-6">
+                <Metric label="All-time growth"><Growth value={figures.growthPct} /></Metric>
+                <Metric label="Max drawdown" note={figures.maxDrawdownPct === null ? undefined : DRAWDOWN_BASIS[figures.drawdownBasis ?? "provider"]}>
+                  <Drawdown value={figures.maxDrawdownPct} level={figures.drawdownLevel} />
+                </Metric>
+                <Metric label="Profit factor">{figures.profitFactor?.toFixed(2) ?? <NotProvided />}</Metric>
+                <Metric label="Monitoring period" note={figures.startedOn ? `since ${formatDay(figures.startedOn)}` : undefined}>
+                  <span className="text-[17px]">{monitoringPeriod(figures.startedOn, figures.asOf!)}</span>
+                </Metric>
+                <Metric label="Total trades">{figures.totalTrades?.toLocaleString("en-US") ?? <NotProvided />}</Metric>
+                <Metric label="Monthly growth" note={typeof figures.monthlyGrowthPct === "number" ? "average" : undefined}>
+                  {typeof figures.monthlyGrowthPct === "number" ? formatPercent(figures.monthlyGrowthPct) : <NotProvided />}
+                </Metric>
+              </dl>
+              <p className="mt-4 text-[12px] leading-[19px] text-[#5f6775]">
+                <strong className={figures.state === "stale" ? "text-[#8a4b00]" : "text-[#3b4354]"}>{stateText(figures)}</strong> · {originText(figures)}{" "}
+                {source ? <ExternalLink href={source}>Original on {figures.provider}</ExternalLink> : null}
+              </p>
+            </>
+          ) : (
+            <div className="rounded-[14px] border border-dashed border-[#cfd6e3] bg-[#fafbfe] p-6">
+              <p className="text-[16px] font-bold">Performance data pending</p>
+              <p className="mt-2 max-w-[680px] text-[14px] leading-[22px] text-[#555]">
+                ForexLAB shows figures only after it has received authorized monitoring data. Nothing is estimated in the meantime.
+              </p>
+              {source ? (
+                <p className="mt-3 text-[14px] font-bold">
+                  <ExternalLink href={source}>Original track record on {performance!.provider}</ExternalLink>
+                </p>
+              ) : null}
+            </div>
+          )}
+          {performance?.scopeNote ? (
+            <p className="mt-4 rounded-[10px] border-l-[3px] border-[#2563eb] bg-[#f3f7ff] px-4 py-3 text-[13px] leading-[20px] text-[#333]">{performance.scopeNote}</p>
+          ) : null}
+        </section>
+
         <div className="mt-16 lg:mt-20">
-          <Block label="About this advisor">
+          {figures ? (
+            <Block label="Track record" id="track-record">
+              {performance?.track ? (
+                <>
+                  <TrackRecord track={performance.track} name={advisor.name} />
+                  <p className="mt-6 text-[12px] leading-[19px] text-[#5f6775]">
+                    Source: {figures.provider}{figures.accountLabel ? `, account “${figures.accountLabel}”` : ""}. Data through{" "}
+                    {formatDay(performance.track.growth[performance.track.growth.length - 1][0])}
+                    {figures.updatedAt ? `; last successful update ${formatDay(figures.updatedAt)}` : ""}.
+                    {performance.track.equity.length > 1 ? "" : " This source gives no equity history."}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[14px] leading-[22px] text-[#555]">The day-by-day history is not available from this source.</p>
+              )}
+            </Block>
+          ) : null}
+
+          <Block label="Developer’s description">
+            <p className="mb-4 text-[13px] text-[#5f6775]">Based on information published by the developer. ForexLAB’s own findings are listed separately below.</p>
             <Prose text={advisor.description} />
           </Block>
 
-          <Block label="Evaluation" id="evaluation">
-            <Prose text={advisor.evaluationSummary} />
+          <Block label="ForexLAB Independent Review" id="review">
+            <IndependentReview review={advisor.review} />
+          </Block>
+
+          <Block label="Independent Backtesting" id="backtests">
+            <Backtests tests={advisor.backtests} />
+          </Block>
+
+          {advisor.evaluationSummary || advisor.evidence.length > 0 || analysisUrl ? (
+            <Block label="Evaluation" id="evaluation">
+              {advisor.evaluationSummary ? <Prose text={advisor.evaluationSummary} /> : null}
             {analysisUrl ? (
               <p className="mt-4">
                 <a
@@ -145,6 +266,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
                 </a>
               </p>
             ) : null}
+              {advisor.evidence.length > 0 ? (
             <ol className="mt-8 grid gap-3" aria-label="Dated evaluation evidence">
               {advisor.evidence.map((item, index) => (
                 <li key={`${item.title}-${index}`} className="rounded-[6px] bg-[#f4f4f6] p-5 sm:p-6">
@@ -170,23 +292,23 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
                 </li>
               ))}
             </ol>
-            <p className="mt-5 text-[12px] leading-[18px] text-[#707070]">
-              Past or simulated performance does not guarantee future results.
-            </p>
-          </Block>
+              ) : null}
+            </Block>
+          ) : null}
 
-          <Block label="Known limitations">
-            <Prose text={advisor.knownLimitations} />
-          </Block>
+          {advisor.knownLimitations ? (
+            <Block label="Known limitations">
+              <Prose text={advisor.knownLimitations} />
+            </Block>
+          ) : null}
 
+          {advisor.compatibility.length > 0 ? (
           <Block label="Broker compatibility" id="compatibility">
             <p className="text-[14px] leading-[22px] text-[#555]">
-              {advisor.demo
-                ? "Illustrative combinations only. No broker compatibility has been approved for this fictional advisor."
-                : "Only the broker, account type and platform combinations below are approved for this advisor."}
+              Only the broker, account type and platform combinations below are approved for this advisor.
             </p>
             {/* Phones: stacked rows, no horizontal scrolling. */}
-            <ul className="mt-6 border-t border-black/15 sm:hidden" aria-label={advisor.demo ? "Illustrative combinations" : "Approved combinations"}>
+            <ul className="mt-6 border-t border-black/15 sm:hidden" aria-label="Approved combinations">
               {advisor.compatibility.map((row) => (
                 <li key={`m-${row.broker}-${row.accountType}-${row.platform}`} className="border-b border-black/10 py-3">
                   <p className="text-[15px] font-bold">{row.broker}</p>
@@ -220,18 +342,23 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
               </table>
             </div>
           </Block>
+          ) : null}
 
-          <Block label="License terms">
-            <Prose text={advisor.licenseTerms} />
-          </Block>
+          {advisor.licenseTerms ? (
+            <Block label="License terms">
+              <Prose text={advisor.licenseTerms} />
+            </Block>
+          ) : null}
 
-          <Block label="Support terms">
-            <Prose text={advisor.supportTerms} />
-          </Block>
+          {advisor.supportTerms ? (
+            <Block label="Support terms">
+              <Prose text={advisor.supportTerms} />
+            </Block>
+          ) : null}
 
-          <p className="border-t border-black/15 pt-8 text-[12px] leading-[19px] text-[#707070]">
-            Trading involves risk of capital loss. Returns are never guaranteed, and there is no fixed date by which a
-            license price is covered. Access does not change spreads, commissions or other trading conditions.
+          <p className="border-t border-black/15 pt-8 text-[12px] leading-[19px] text-[#5f6775]">
+            Trading involves risk of capital loss. Past or simulated performance does not predict future results, and a low past
+            drawdown does not mean low future risk. Access does not change spreads, commissions or other trading conditions.
           </p>
         </div>
       </div>

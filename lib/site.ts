@@ -56,8 +56,16 @@ export const COMING_SOON = "Coming soon";
 /** Page titles, used by page metadata and by analytics (page_title). */
 export const HOME_TITLE = "ForexLAB Access | Tested Expert Advisors. No Upfront License Payment.";
 export const CATALOG_TITLE = "Expert Advisors | ForexLAB Access";
-export const advisorTitle = (advisor: { name: string; demo?: true }) =>
-  `${advisor.demo ? "Demo · " : ""}${advisor.name} | ForexLAB Access`;
+export const advisorTitle = (advisor: { name: string }) => `${advisor.name} | ForexLAB Access`;
+export const developerTitle = (developer: { displayName: string }) => `${developer.displayName}, EA Developer | ForexLAB Access`;
+
+/** Public address of this site, for canonical links, the sitemap and social previews. */
+export const ACCESS_URL = (process.env.NEXT_PUBLIC_ACCESS_SITE_URL ?? "https://access.ea-forexlab.com").replace(/\/$/, "");
+/**
+ * Search engines may index the site only in a build with NEXT_PUBLIC_ACCESS_INDEXABLE=true.
+ * The web server's own X-Robots-Tag header must be removed as well.
+ */
+export const INDEXABLE = process.env.NEXT_PUBLIC_ACCESS_INDEXABLE === "true";
 
 /** Advisor selection in the Rebate client dashboard (sign-in first if needed). */
 export const selectAdvisorUrl = (slug: string) => `${REBATE_URL}/dashboard/advisors/select/${encodeURIComponent(slug)}/`;

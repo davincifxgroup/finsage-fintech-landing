@@ -1,0 +1,19 @@
+import type { MetadataRoute } from "next";
+
+import { getCatalog } from "@/lib/catalog";
+import { ACCESS_URL, INDEXABLE } from "@/lib/site";
+
+export const revalidate = 3600;
+
+/** Empty while the site is not indexable. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (!INDEXABLE) return [];
+  const { advisors } = await getCatalog();
+  const developers = [...new Set(advisors.flatMap((advisor) => advisor.developer.slug ?? []))];
+  return [
+    { url: `${ACCESS_URL}/` },
+    { url: `${ACCESS_URL}/advisors` },
+    ...advisors.map((advisor) => ({ url: `${ACCESS_URL}/advisors/${advisor.slug}` })),
+    ...developers.map((slug) => ({ url: `${ACCESS_URL}/developers/${slug}` })),
+  ];
+}

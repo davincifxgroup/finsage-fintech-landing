@@ -630,24 +630,25 @@ export function Hero() {
               {...ctaAttributes("hero_primary", "advisors_section")}
               className="
                 hero-prompt-submit
+                fx-btn
+                fx-btn--primary
                 flex
+                min-h-0
                 h-[3.125cqw]
                 w-full
                 items-center
                 justify-center
                 rounded-[0.878906cqw]
-                bg-black
                 text-[0.976563cqw]
                 font-normal
                 leading-none
-                text-white
 
                 max-md:h-[46px]
                 max-md:rounded-[11px]
                 max-md:text-[14px]
               "
             >
-              Explore Advisors →
+              Explore Advisors <span aria-hidden="true" className="fx-btn-arrow">→</span>
             </a>
           </div>
         </div>
