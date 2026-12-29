@@ -284,13 +284,14 @@ export function isSafeCampaignValue(key: string, value: string): boolean {
 
 
 /**
- * The analytics path for a known route: "/", "/advisors", or "/advisors/<slug>" and
+ * The analytics path for a known route: "/", "/advisors", "/referrals", or "/advisors/<slug>" and
  * "/developers/<slug>" for an advisor or developer the page actually rendered.
  * Anything else is null, and nothing is sent for that page.
  */
 export function analyticsPath(route: Route, slug?: string): string | null {
   if (route === "home") return "/";
   if (route === "catalog") return "/advisors";
+  if (route === "referrals") return "/referrals";
   if (!slug || !SLUG.test(slug)) return null;
   return route === "developer" ? `/developers/${slug}` : `/advisors/${slug}`;
 }
@@ -326,7 +327,7 @@ export function sanitizeTitle(title: string): string {
 let firstView = true;
 // The page currently on screen, registered by <AnalyticsPage> on known routes only.
 // A 404 or an unknown advisor registers nothing, so nothing is sent for it.
-export type Route = "home" | "catalog" | "advisor" | "developer";
+export type Route = "home" | "catalog" | "referrals" | "advisor" | "developer";
 let registered: {
   pathname: string;
   route: Route;

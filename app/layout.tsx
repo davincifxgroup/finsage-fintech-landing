@@ -3,6 +3,7 @@ import "./globals.css";
 
 import { Analytics } from "@/components/analytics/Analytics";
 import { CookieConsent } from "@/components/consent/CookieConsent";
+import { ReferralInvite } from "@/components/referral/ReferralInvite";
 import { ACCESS_URL, HOME_TITLE, INDEXABLE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default function RootLayout({
       <body>
         {children}
         <Analytics />
+        <ReferralInvite />
         <CookieConsent />
       </body>
     </html>

@@ -14,7 +14,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test:motion": "node --experimental-strip-types --no-warnings --test tests/motion/story-rail.test.mjs tests/motion/section-navigation.test.mjs",
-    "test:unit": "node --experimental-strip-types --no-warnings --test tests/analytics/*.test.mjs tests/performance/*.test.mjs"
+    "test:unit": "node --experimental-strip-types --no-warnings --test tests/analytics/*.test.mjs tests/performance/*.test.mjs tests/referrals/*.test.mjs"
   },
   "dependencies": {
     "@fontsource/lato": "^5.3.0",

@@ -1,4 +1,5 @@
 import { ctaAttributes, type Placement, type RebateDestination } from "@/lib/analytics";
+import { REFERRALS_OPEN } from "@/lib/referrals";
 import { asset, COMING_SOON, links, type NavLink } from "@/lib/site";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
 import { CookieSettingsLink } from "@/components/consent/CookieSettingsLink";
@@ -18,6 +19,7 @@ const toolLinks: ToolLink[] = [
   { label: "Log In", href: links.login, analytics: { placement: "footer_login", destination: "login" } },
   { label: "Create Account", href: links.register, onboarding: true, analytics: { placement: "footer_register", destination: "register" } },
   { label: "Dashboard", href: links.dashboard, analytics: { placement: "footer_dashboard", destination: "dashboard" } },
+  ...(REFERRALS_OPEN ? [{ label: "Referral Program", href: asset("/referrals") }] : []),
 ];
 
 const resourceLinks: ToolLink[] = [

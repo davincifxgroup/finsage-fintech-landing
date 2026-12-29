@@ -16,6 +16,8 @@ export const links = {
   login: `${REBATE_URL}/login`,
   register: `${REBATE_URL}/register`,
   dashboard: `${REBATE_URL}/dashboard`,
+  /** The client's own referral link, code and rewards. */
+  referrals: `${REBATE_URL}/dashboard/referrals`,
   rebate: `${REBATE_URL}/`,
   terms: `${REBATE_URL}/terms`,
   /** ForexLAB Access Terms (current version, with links to earlier versions). */
@@ -50,6 +52,7 @@ export const COMING_SOON = "Coming soon";
 /** Page titles, used by page metadata and by analytics (page_title). */
 export const HOME_TITLE = "ForexLAB Access | Tested Expert Advisors. No Upfront License Payment.";
 export const CATALOG_TITLE = "Expert Advisors | ForexLAB Access";
+export const REFERRALS_TITLE = "Referral Program | ForexLAB Access";
 export const advisorTitle = (advisor: { name: string }) => `${advisor.name} | ForexLAB Access`;
 export const developerTitle = (developer: { displayName: string }) => `${developer.displayName}, EA Developer | ForexLAB Access`;
 
