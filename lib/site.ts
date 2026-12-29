@@ -12,14 +12,8 @@ export const REBATE_URL = (process.env.NEXT_PUBLIC_REBATE_URL ?? "https://rebate
 export const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://ea-forexlab.com";
 
 export const links = {
+  /** One sign-in for clients and vendors; Rebate opens the vendor portal for vendors. */
   login: `${REBATE_URL}/login`,
-  /**
-   * Vendor entry: the protected vendor portal in the Rebate application. Vendors
-   * sign in through the same Rebate authentication (no separate user database);
-   * anonymous visitors are sent to the Rebate login and return to /vendor/
-   * afterward. Override with NEXT_PUBLIC_VENDOR_LOGIN_URL.
-   */
-  vendorLogin: process.env.NEXT_PUBLIC_VENDOR_LOGIN_URL ?? `${REBATE_URL}/vendor/`,
   register: `${REBATE_URL}/register`,
   dashboard: `${REBATE_URL}/dashboard`,
   rebate: `${REBATE_URL}/`,

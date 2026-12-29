@@ -54,7 +54,6 @@ export const PLACEMENTS = [
   "hero_primary",
   "hero_login",
   "header_login",
-  "header_vendor",
   "roles_advisor",
   "roles_developer",
   "roles_view_all",
@@ -70,7 +69,6 @@ export const PLACEMENTS = [
   "final_cta",
   "faq_setup_request",
   "footer_login",
-  "footer_vendor",
   "footer_register",
   "footer_dashboard",
   "footer_rebate",
@@ -79,7 +77,7 @@ export type Placement = (typeof PLACEMENTS)[number];
 
 /** In-site destinations (access_cta_click) and Rebate destinations (rebate_handoff_click). */
 export const SITE_DESTINATIONS = ["advisors_section", "catalog", "advisor_detail", "developer", "track_record"] as const;
-export const REBATE_DESTINATIONS = ["login", "dashboard", "register", "vendor_portal", "support", "rebate_home"] as const;
+export const REBATE_DESTINATIONS = ["login", "dashboard", "register", "support", "rebate_home"] as const;
 export type SiteDestination = (typeof SITE_DESTINATIONS)[number];
 export type RebateDestination = (typeof REBATE_DESTINATIONS)[number];
 

@@ -13,54 +13,32 @@ const pill = (on: boolean) =>
     on ? "border-[#1d4fd7] bg-[#eaf0ff] text-[#17387f]" : "border-[#d5dce9] bg-white text-[#3b4354] enabled:hover:border-[#2563eb]"
   }`;
 
-/** Interactive monitored history: growth (and equity when the source has it), drawdown and
- *  calendar returns. */
+/** Interactive monitored history: growth, drawdown and calendar returns. */
 export function TrackRecord({ track, name }: { track: Track; name: string }) {
   const [period, setPeriod] = useState<PeriodKey>("All");
-  const [hidden, setHidden] = useState<string[]>([]);
 
   const start = periodStart(track.growth, PERIODS.find((item) => item.key === period)!.months) ?? track.growth[0][0];
   const cut = (points: Track["growth"]) => (period === "All" ? points : rebase(points, start));
   const growth = cut(track.growth);
   const result = growth[growth.length - 1][1];
-  const all = [
-    { key: "growth", label: "Growth", color: result < 0 ? GROWTH_DOWN : GROWTH_UP, points: growth },
-    ...(track.equity.length > 1 ? [{ key: "equity", label: "Equity", color: "#2563eb", points: cut(track.equity) }] : []),
-  ];
-  const visible = all.filter((item) => !hidden.includes(item.key));
   const drawdown = period === "All" ? track.drawdown : since(track.drawdown, start);
-
-  const toggle = (key: string) =>
-    setHidden((now) => (now.includes(key) ? now.filter((item) => item !== key) : now.length + 1 < all.length ? [...now, key] : now));
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div role="group" aria-label="Period" className="flex flex-wrap gap-2">
-          {PERIODS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={period === item.key}
-              disabled={periodStart(track.growth, item.months) === null}
-              title={periodStart(track.growth, item.months) === null ? "The history is shorter than this period" : undefined}
-              onClick={() => setPeriod(item.key)}
-              className={pill(period === item.key)}
-            >
-              {item.key}
-            </button>
-          ))}
-        </div>
-        {all.length > 1 ? (
-          <div role="group" aria-label="Shown data" className="flex flex-wrap gap-2">
-            {all.map((item) => (
-              <button key={item.key} type="button" aria-pressed={!hidden.includes(item.key)} onClick={() => toggle(item.key)} className={`${pill(!hidden.includes(item.key))} inline-flex items-center gap-2`}>
-                <span aria-hidden="true" className="h-[3px] w-4 rounded-full" style={{ background: item.color }} />
-                {item.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
+      <div role="group" aria-label="Period" className="flex flex-wrap gap-2">
+        {PERIODS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            aria-pressed={period === item.key}
+            disabled={periodStart(track.growth, item.months) === null}
+            title={periodStart(track.growth, item.months) === null ? "The history is shorter than this period" : undefined}
+            onClick={() => setPeriod(item.key)}
+            className={pill(period === item.key)}
+          >
+            {item.key}
+          </button>
+        ))}
       </div>
 
       <p className="mt-5 text-[13px] leading-[20px] text-[#444]" aria-live="polite">
@@ -69,7 +47,7 @@ export function TrackRecord({ track, name }: { track: Track; name: string }) {
         {period === "All" ? null : <span className="text-[#5f6775]"> · recalculated by ForexLAB from the daily data</span>}
       </p>
       <div className="mt-3">
-        <SeriesChart series={visible} height={320} label={`Growth of ${name}`} axisLabel="growth in percent" />
+        <SeriesChart series={[{ key: "growth", label: "Growth", color: result < 0 ? GROWTH_DOWN : GROWTH_UP, points: growth }]} height={320} label={`Growth of ${name}`} axisLabel="growth in percent" />
       </div>
 
       <h3 className="mt-10 text-[16px] font-bold">Drawdown</h3>

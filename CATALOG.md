@@ -34,7 +34,11 @@ no `loading.tsx`: streaming would answer unknown slugs with status 200.
 - Figures are shown only when the server sent them; otherwise the card says "Performance data
   pending". A missing single figure is "Not provided".
 - `SeriesChart` draws straight lines between real dated points: nothing is smoothed or estimated.
+- An advisor can have several monitored accounts (`otherAccounts`). The buttons above the figures and the
+  chart switch between them; cards show the main account only, and accounts are never combined.
 - Shorter periods are recalculated in the browser from the daily data and labelled so.
+- In a backtest, net profit, Calmar and Sortino are red below zero and greener the higher they are (`resultTone` in
+  `lib/performance.ts`). Like the drawdown colours, this is a scale of the past value.
 - Drawdown colours (below 10%, 10–20, 20–30, 30–50, 50% and more) are a scale of the past value. There
   are no scores or rankings.
 

@@ -174,8 +174,7 @@ sudo chmod 644 /etc/forexlab-access/access.env
 cat /etc/forexlab-access/access.env
 ```
 
-`NEXT_PUBLIC_ACCESS_ONBOARDING` and `NEXT_PUBLIC_VENDOR_LOGIN_URL` are deliberately
-absent. Confirm no line contains `127.0.0.1`, `localhost` or `8783`.
+`NEXT_PUBLIC_ACCESS_ONBOARDING` is deliberately absent. Confirm no line contains `127.0.0.1`, `localhost` or `8783`.
 
 ## Step 5 — fetch and build the reviewed commit
 

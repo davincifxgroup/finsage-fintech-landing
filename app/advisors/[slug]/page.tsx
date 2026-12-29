@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Arrow, AVAILABILITY, currentAvailability, CatalogImage, Drawdown, ExternalLink, Growth, NotProvided } from "@/components/advisors/parts";
+import { Arrow, AVAILABILITY, currentAvailability, CatalogImage, DemoLink, Drawdown, Growth, NotProvided, ProfitFactor, ProviderLink } from "@/components/advisors/parts";
+import { Monitoring, MonitoringPanel, MonitoringSwitch } from "@/components/advisors/Monitoring";
 import { Backtests, IndependentReview } from "@/components/advisors/Research";
 import { TrackRecord } from "@/components/advisors/TrackRecord";
 import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
@@ -11,7 +12,7 @@ import { Footer } from "@/components/shared/Footer";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
 import { ctaAttributes } from "@/lib/analytics";
 import { formatDate, getPublishedAdvisor, PROVIDER_HOSTS, safeAnalysisUrl, safeLink, type AdvisorDetail } from "@/lib/catalog";
-import { formatDay, formatPercent, monitoringPeriod, originText, stateText, withFigures } from "@/lib/performance";
+import { formatDay, formatPercent, monitoringPeriod, stateText, withFigures, type PerformanceDetail } from "@/lib/performance";
 import { ACCESS_URL, advisorTitle, links, selectAdvisorUrl } from "@/lib/site";
 
 type Params = { slug: string };
@@ -73,6 +74,75 @@ function Prose({ text }: { text: string }) {
   return <p className="whitespace-pre-line text-[15px] leading-[25px] text-[#333]">{text}</p>;
 }
 
+/** The key figures of one monitored account, with their source and the public note on it. */
+function AccountFigures({ performance }: { performance: PerformanceDetail | null }) {
+  const figures = withFigures(performance);
+  const source = safeLink(performance?.sourceUrl, PROVIDER_HOSTS);
+  return (
+    <>
+      {figures ? (
+        <>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-[#e1e6ef] bg-[#e1e6ef] sm:grid-cols-3 lg:grid-cols-6">
+            <Metric label="All-time growth"><Growth value={figures.growthPct} /></Metric>
+            <Metric label="Max drawdown" note={figures.maxDrawdownPct === null ? undefined : DRAWDOWN_BASIS[figures.drawdownBasis ?? "provider"]}>
+              <Drawdown value={figures.maxDrawdownPct} level={figures.drawdownLevel} />
+            </Metric>
+            <Metric label="Profit factor"><ProfitFactor value={figures.profitFactor} /></Metric>
+            <Metric label="Monitoring period" note={figures.startedOn ? `since ${formatDay(figures.startedOn)}` : undefined}>
+              <span className="text-[17px]">{monitoringPeriod(figures.startedOn, figures.asOf!)}</span>
+            </Metric>
+            <Metric label="Total trades">{figures.totalTrades?.toLocaleString("en-US") ?? <NotProvided />}</Metric>
+            <Metric label="Monthly growth" note={typeof figures.monthlyGrowthPct === "number" ? "average" : undefined}>
+              {typeof figures.monthlyGrowthPct === "number" ? formatPercent(figures.monthlyGrowthPct) : <NotProvided />}
+            </Metric>
+          </dl>
+          {/* The dates are in the figures and under the chart; only a warning is repeated here. */}
+          {figures.state === "stale" || figures.accountKind === "demo" ? (
+            <p className="mt-4 text-[12px] font-bold leading-[19px] text-[#8a4b00]">{stateText(figures)}</p>
+          ) : null}
+          {source ? (
+            <p className="mt-3">
+              <ProviderLink href={source} provider={figures.provider} label="Original track record" text="Track record" />
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <div className="rounded-[14px] border border-dashed border-[#cfd6e3] bg-[#fafbfe] p-6">
+          <p className="text-[16px] font-bold">Performance data pending</p>
+          <p className="mt-2 max-w-[680px] text-[14px] leading-[22px] text-[#555]">
+            ForexLAB shows figures only after it has received authorized monitoring data. Nothing is estimated in the meantime.
+          </p>
+          {source ? (
+            <p className="mt-3">
+              <ProviderLink href={source} provider={performance!.provider} label="Original track record" text="Track record" />
+            </p>
+          ) : null}
+        </div>
+      )}
+      {performance?.scopeNote ? (
+        <p className="mt-4 rounded-[10px] border-l-[3px] border-[#2563eb] bg-[#f3f7ff] px-4 py-3 text-[13px] leading-[20px] text-[#333]">{performance.scopeNote}</p>
+      ) : null}
+    </>
+  );
+}
+
+/** The day-by-day history of one monitored account. */
+function AccountTrack({ performance, name }: { performance: PerformanceDetail | null; name: string }) {
+  const figures = withFigures(performance);
+  return performance?.track && figures ? (
+    <>
+      <TrackRecord track={performance.track} name={`${name}${figures.accountLabel ? `, ${figures.accountLabel}` : ""}`} />
+      <p className="mt-6 text-[12px] leading-[19px] text-[#5f6775]">
+        Source: {figures.provider}{figures.accountLabel ? ` · ${figures.accountLabel}` : ""}. Data through{" "}
+        {formatDay(performance.track.growth[performance.track.growth.length - 1][0])}
+        {figures.updatedAt ? `; last successful update ${formatDay(figures.updatedAt)}` : ""}.
+      </p>
+    </>
+  ) : (
+    <p className="text-[14px] leading-[22px] text-[#555]">The day-by-day history is not available from this source.</p>
+  );
+}
+
 export default async function AdvisorPage({ params }: { params: Promise<Params> }) {
   const advisor = await getPublishedAdvisor((await params).slug);
   if (!advisor) {
@@ -80,9 +150,14 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
   }
   const analysisUrl = safeAnalysisUrl(advisor.analysisUrl);
   const productUrl = safeLink(advisor.mql5ProductUrl, ["mql5.com"]);
-  const { developer, performance } = advisor;
-  const figures = withFigures(performance);
-  const source = safeLink(performance?.sourceUrl, PROVIDER_HOSTS);
+  const mt4ProductUrl = safeLink(advisor.mql5Mt4ProductUrl, ["mql5.com"]);
+  const { developer } = advisor;
+  // The main account first, then the further ones. They are shown one at a time, never combined.
+  const accounts = [advisor.performance, ...(advisor.otherAccounts ?? [])].map((performance, index) => ({
+    key: performance?.sourceUrl ?? `account-${index}`,
+    label: performance?.accountLabel || `Account ${index + 1}`,
+    performance,
+  }));
   const availability = currentAvailability(advisor);
   const isOpen = availability === "open";
   const facts = [
@@ -100,6 +175,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
       <SubpageHeader />
       <AnalyticsPage route="advisor" catalogMode="live" slug={advisor.slug} title={advisorTitle(advisor)} />
 
+      <Monitoring first={accounts[0].key}>
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 pb-20 sm:px-8 lg:px-[60px]">
         <Link href="/advisors" {...ctaAttributes("advisor_detail_back", "catalog")} className="mt-10 inline-flex text-[13px] font-bold lg:mt-14">
           ← All advisors
@@ -107,7 +183,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
 
         <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[1fr_360px] lg:items-start lg:gap-16">
           <div className="min-w-0">
-            <CatalogImage src={advisor.image} name={advisor.name} size={88} />
+            <CatalogImage src={advisor.image} name={advisor.name} size={176} />
             <h1 className="mt-6 text-[42px] font-black leading-[0.98] tracking-[-0.045em] sm:text-[56px] lg:text-[66px]">{advisor.name}</h1>
             <div className="mt-5 flex items-center gap-3 text-[14px] text-[#555]">
               <CatalogImage src={developer.avatar} name={developer.displayName} size={32} round />
@@ -158,7 +234,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
               ) : (
                 <span role="link" aria-disabled="true" className="fx-btn fx-btn--primary">{AVAILABILITY[availability]}</span>
               )}
-              {performance?.track ? (
+              {accounts.some((item) => item.performance?.track) ? (
                 <a href="#track-record" {...ctaAttributes("advisor_detail_track_record", "track_record", advisor.slug)} className={`fx-btn ${isOpen ? "fx-btn--secondary" : "fx-btn--primary"}`}>
                   View Track Record <Arrow />
                 </a>
@@ -170,70 +246,37 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
               ) : null}
             </div>
             {productUrl ? (
-              <p className="mt-5 text-[13px] font-bold">
-                <ExternalLink href={productUrl}>Original product page on MQL5</ExternalLink>
-              </p>
+              <dl className="mt-5 grid gap-2 text-[12px] text-[#444]">
+                <div className="flex items-center justify-between gap-2">
+                  <dt>Product page</dt>
+                  <dd className="flex">
+                    <ProviderLink logoOnly href={productUrl} provider="MQL5" label="Original product page" />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt>Free demo</dt>
+                  <dd className="flex flex-wrap justify-end gap-1.5">
+                    {/* On MQL5 every platform is a product of its own. */}
+                    <DemoLink productUrl={productUrl} platform={mt4ProductUrl || advisor.platforms.includes("MT5") ? "MT5" : "MT4"} />
+                    {mt4ProductUrl ? <DemoLink productUrl={mt4ProductUrl} platform="MT4" /> : null}
+                  </dd>
+                </div>
+              </dl>
             ) : null}
           </aside>
         </div>
 
         <section aria-labelledby="metrics-title" className="mt-14 lg:mt-16">
           <h2 id="metrics-title" className="sr-only">Key metrics</h2>
-          {figures ? (
-            <>
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-[#e1e6ef] bg-[#e1e6ef] sm:grid-cols-3 lg:grid-cols-6">
-                <Metric label="All-time growth"><Growth value={figures.growthPct} /></Metric>
-                <Metric label="Max drawdown" note={figures.maxDrawdownPct === null ? undefined : DRAWDOWN_BASIS[figures.drawdownBasis ?? "provider"]}>
-                  <Drawdown value={figures.maxDrawdownPct} level={figures.drawdownLevel} />
-                </Metric>
-                <Metric label="Profit factor">{figures.profitFactor?.toFixed(2) ?? <NotProvided />}</Metric>
-                <Metric label="Monitoring period" note={figures.startedOn ? `since ${formatDay(figures.startedOn)}` : undefined}>
-                  <span className="text-[17px]">{monitoringPeriod(figures.startedOn, figures.asOf!)}</span>
-                </Metric>
-                <Metric label="Total trades">{figures.totalTrades?.toLocaleString("en-US") ?? <NotProvided />}</Metric>
-                <Metric label="Monthly growth" note={typeof figures.monthlyGrowthPct === "number" ? "average" : undefined}>
-                  {typeof figures.monthlyGrowthPct === "number" ? formatPercent(figures.monthlyGrowthPct) : <NotProvided />}
-                </Metric>
-              </dl>
-              <p className="mt-4 text-[12px] leading-[19px] text-[#5f6775]">
-                <strong className={figures.state === "stale" ? "text-[#8a4b00]" : "text-[#3b4354]"}>{stateText(figures)}</strong> · {originText(figures)}{" "}
-                {source ? <ExternalLink href={source}>Original on {figures.provider}</ExternalLink> : null}
-              </p>
-            </>
-          ) : (
-            <div className="rounded-[14px] border border-dashed border-[#cfd6e3] bg-[#fafbfe] p-6">
-              <p className="text-[16px] font-bold">Performance data pending</p>
-              <p className="mt-2 max-w-[680px] text-[14px] leading-[22px] text-[#555]">
-                ForexLAB shows figures only after it has received authorized monitoring data. Nothing is estimated in the meantime.
-              </p>
-              {source ? (
-                <p className="mt-3 text-[14px] font-bold">
-                  <ExternalLink href={source}>Original track record on {performance!.provider}</ExternalLink>
-                </p>
-              ) : null}
-            </div>
-          )}
-          {performance?.scopeNote ? (
-            <p className="mt-4 rounded-[10px] border-l-[3px] border-[#2563eb] bg-[#f3f7ff] px-4 py-3 text-[13px] leading-[20px] text-[#333]">{performance.scopeNote}</p>
-          ) : null}
+          <MonitoringSwitch accounts={accounts} controls="account-figures" />
+          <MonitoringPanel id="account-figures" panels={accounts.map((item) => ({ key: item.key, panel: <AccountFigures performance={item.performance} /> }))} />
         </section>
 
         <div className="mt-16 lg:mt-20">
-          {figures ? (
+          {accounts.some((item) => withFigures(item.performance)) ? (
             <Block label="Track record" id="track-record">
-              {performance?.track ? (
-                <>
-                  <TrackRecord track={performance.track} name={advisor.name} />
-                  <p className="mt-6 text-[12px] leading-[19px] text-[#5f6775]">
-                    Source: {figures.provider}{figures.accountLabel ? `, account “${figures.accountLabel}”` : ""}. Data through{" "}
-                    {formatDay(performance.track.growth[performance.track.growth.length - 1][0])}
-                    {figures.updatedAt ? `; last successful update ${formatDay(figures.updatedAt)}` : ""}.
-                    {performance.track.equity.length > 1 ? "" : " This source gives no equity history."}
-                  </p>
-                </>
-              ) : (
-                <p className="text-[14px] leading-[22px] text-[#555]">The day-by-day history is not available from this source.</p>
-              )}
+              <MonitoringSwitch accounts={accounts} controls="account-track" />
+              <MonitoringPanel id="account-track" panels={accounts.map((item) => ({ key: item.key, panel: <AccountTrack performance={item.performance} name={advisor.name} /> }))} />
             </Block>
           ) : null}
 
@@ -362,6 +405,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
           </p>
         </div>
       </div>
+      </Monitoring>
 
       <Footer anchorBase="/" />
     </main>

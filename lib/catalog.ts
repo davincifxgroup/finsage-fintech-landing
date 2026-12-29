@@ -96,6 +96,9 @@ export type Backtest = {
   maxDrawdownPct: number | null;
   drawdownLevel: 1 | 2 | 3 | 4 | 5 | null;
   drawdownBasis: "equity" | "balance" | "provider";
+  /** Absent from an older API; null for less than a year of data. */
+  calmarRatio?: number | null;
+  sortinoRatio?: number | null;
   historyQuality: string;
   dataProvider: string;
   commission: string;
@@ -107,9 +110,13 @@ export type Backtest = {
 
 export type AdvisorDetail = Omit<AdvisorCard, "performance"> & {
   performance: PerformanceDetail | null;
+  /** Further monitored accounts of the same advisor; absent from an older API. */
+  otherAccounts?: PerformanceDetail[];
   description: string;
   currentVersion: string;
   mql5ProductUrl: string | null;
+  /** Set when the MetaTrader 4 version is a separate MQL5 product; absent from an older API. */
+  mql5Mt4ProductUrl?: string | null;
   evaluationSummary: string;
   evidence: Evidence[];
   review: Review | null;

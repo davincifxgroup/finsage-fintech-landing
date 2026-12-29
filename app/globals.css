@@ -201,7 +201,11 @@
 }
 
 /* ==============================================================
-   Buttons (fx-btn). Primary uses the brand's blue to cyan range;
+   Buttons (fx-btn). Primary is a dark holographic foil in the brand
+   colours: indigo, blue, cyan and violet with a pastel edge, and one
+   soft reflection that crosses it on hover. White text keeps at least
+   4.5:1 on every part of it, reflection included. The same foil is in
+   the Rebate dashboard (static/css/advisors.css, .btn-advisor);
    secondary is quiet. A closed action (aria-disabled) is plain, so
    it never looks available. In the components layer: utility classes
    on the element still set its size.
@@ -220,7 +224,7 @@
     line-height: 1.2;
     text-align: center;
     transition:
-      background-position 320ms ease,
+      background-position 620ms ease,
       box-shadow 320ms ease,
       border-color 200ms ease,
       background-color 200ms ease;
@@ -228,14 +232,19 @@
 
   .fx-btn--primary {
     color: #ffffff;
-    background-image: linear-gradient(100deg, #1d4fd7 0%, #2563eb 45%, #0a78ad 100%);
-    background-size: 150% 100%;
-    box-shadow: 0 6px 16px -8px rgba(29, 79, 215, 0.55);
+    border: 1px solid transparent;
+    background:
+      linear-gradient(105deg, transparent 38%, rgba(255, 214, 240, 0.13) 46%, rgba(190, 244, 255, 0.16) 52%, transparent 62%) padding-box,
+      linear-gradient(100deg, #1c1f63 0%, #3a2f9e 24%, #1f4fbd 50%, #0b6788 74%, #56308f 100%) padding-box,
+      linear-gradient(100deg, #f3b4de 0%, #93b4ff 28%, #7fe6f5 58%, #c3a2ff 100%) border-box;
+    background-size: 260% 100%, 140% 100%, 100% 100%;
+    background-position: 100% 0, 0 0, 0 0;
+    box-shadow: 0 8px 20px -10px rgba(58, 47, 158, 0.7);
   }
 
   .fx-btn--primary:hover {
-    background-position: 100% 0;
-    box-shadow: 0 10px 22px -8px rgba(10, 120, 173, 0.6);
+    background-position: 0 0, 100% 0, 0 0;
+    box-shadow: 0 10px 24px -9px rgba(58, 47, 158, 0.75), 0 0 16px -6px rgba(127, 230, 245, 0.7);
   }
 
   .fx-btn--secondary {
@@ -249,9 +258,80 @@
     background-color: #f3f7ff;
   }
 
+  /* Compact size for cards; full height on touch devices. */
+  .fx-btn--sm {
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
+
+  @media (pointer: coarse) {
+    .fx-btn--sm {
+      min-height: 44px;
+    }
+  }
+
+  /* A link to a monitoring provider or MQL5 that shows the provider's own logo. */
+  .provider-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    padding: 3px 9px;
+    border: 1px solid #cfd8e8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1f2633;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .provider-link:hover {
+    border-color: #7f9fe8;
+    box-shadow: 0 4px 12px -6px rgba(23, 56, 127, 0.5);
+  }
+
+  .provider-link:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  .provider-link--logo {
+    justify-content: center;
+    min-height: 32px;
+    padding: 3px 6px;
+  }
+
+  .provider-link--lg {
+    min-height: 44px;
+    padding: 6px 16px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+
   .fx-btn:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 3px;
+  }
+
+  /* One of several views of the same thing (backtest reports). */
+  .fx-btn--choice {
+    padding: 0 16px;
+    color: #3b4354;
+    border: 1px solid #d5dce9;
+    background-color: #ffffff;
+  }
+
+  .fx-btn--choice:hover {
+    border-color: #7f9fe8;
+  }
+
+  .fx-btn--choice[aria-pressed="true"] {
+    color: #17387f;
+    border-color: #1d4fd7;
+    background-color: #eaf0ff;
   }
 
   .fx-btn[aria-disabled="true"],
@@ -307,17 +387,26 @@
   color: #b3261e;
 }
 
-.dd-chip {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: 7px;
+/* On the dark glass list of the homepage panel (components/roles). */
+.panel-glass .growth-positive {
+  color: #7ff0b8;
 }
 
-.dd-1 { background: #f6e3e1; color: #8f3f3a; }
-.dd-2 { background: #edb5b0; color: #7a1f1b; }
-.dd-3 { background: #cf3a33; color: #ffffff; }
-.dd-4 { background: #b3121d; color: #ffffff; }
-.dd-5 { background: #5e0b1b; color: #ffffff; }
+.panel-glass .growth-negative {
+  color: #ffb9b3;
+}
+
+.gain-1 { color: #64746b; }
+.gain-2 { color: #477558; }
+.gain-3 { color: #2a7a4b; }
+.gain-4 { color: #0b7d3d; }
+.gain-5 { color: #006e2b; }
+
+.dd-1 { color: #d1463e; }
+.dd-2 { color: #bf2c26; }
+.dd-3 { color: #a01a1c; }
+.dd-4 { color: #7f0f18; }
+.dd-5 { color: #560916; }
 
 .chart-plot:focus {
   outline: none;
@@ -347,7 +436,8 @@
   }
 
   .fx-btn,
-  .fx-btn-arrow {
+  .fx-btn-arrow,
+  .provider-link {
     transition: none;
   }
 

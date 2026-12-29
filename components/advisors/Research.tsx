@@ -1,7 +1,9 @@
 import { SeriesChart } from "@/components/advisors/SeriesChart";
-import { Drawdown, NotProvided } from "@/components/advisors/parts";
+import { BacktestReports } from "@/components/advisors/BacktestReports";
+import { InfoTip } from "@/components/advisors/InfoTip";
+import { Drawdown, NotProvided, ProfitFactor } from "@/components/advisors/parts";
 import { curveSeries, formatDate, reportHref, type Backtest, type Review } from "@/lib/catalog";
-import { formatPercent } from "@/lib/performance";
+import { formatPercent, resultTone } from "@/lib/performance";
 
 const BASIS = { equity: "by equity", balance: "by closed balance", provider: "provider’s method" };
 
@@ -64,69 +66,92 @@ export function Backtests({ tests }: { tests: Backtest[] }) {
   if (tests.length === 0) {
     return <Pending>Independent backtests of this advisor have not been published yet.</Pending>;
   }
+  // "EURUSD H1"; the full title when two tests would read the same.
+  const short = tests.map((test) => [test.symbol, test.timeframe].filter(Boolean).join(" "));
+  const reports = tests.map((test, index) => ({
+    key: `${index}-${test.title}`,
+    label: short[index] && short.filter((name) => name === short[index]).length === 1 ? short[index] : test.title,
+    title: test.title,
+    report: reportHref(test.reportUrl),
+    panel: <Report test={test} />,
+  }));
   return (
     <div>
       <p className="text-[14px] leading-[22px] text-[#555]">
         Simulated results from historical data, not trading on an account. They are not combined with the monitored track record.
       </p>
-      <ol className="mt-6 space-y-6">
-        {tests.map((test) => {
-          const { balance, equity } = curveSeries(test.curve);
-          const report = reportHref(test.reportUrl);
-          const facts: [string, React.ReactNode][] = [
-            ["Net profit", test.netProfitPct === null ? <NotProvided key="n" /> : formatPercent(test.netProfitPct)],
-            ["Max drawdown", <span key="d"><Drawdown value={test.maxDrawdownPct} level={test.drawdownLevel} />{test.maxDrawdownPct === null ? null : <span className="ml-2 text-[12px] font-normal text-[#5f6775]">{BASIS[test.drawdownBasis]}</span>}</span>],
-            ["Profit factor", test.profitFactor?.toFixed(2) ?? <NotProvided key="p" />],
-            ["Trades", test.totalTrades?.toLocaleString("en-US") ?? <NotProvided key="t" />],
-            ["Test period", `${formatDate(test.periodStart)} – ${formatDate(test.periodEnd)}`],
-            ["Instrument", [test.symbol, test.timeframe].filter(Boolean).join(", ")],
-            ["EA version", test.version],
-            ["History quality", test.historyQuality],
-            ["Data provider", test.dataProvider],
-            ["Commission", test.commission],
-            ["Spread", test.spread],
-            ["Tested on", formatDate(test.testedOn)],
-          ];
-          return (
-            <li key={`${test.title}-${test.testedOn}`} className="rounded-[14px] border border-[#e1e6ef] p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-[18px] font-black tracking-[-0.02em]">{test.title}</h3>
-                <span className="rounded-full border border-[#d5dce9] px-[10px] py-[5px] text-[11px] font-bold leading-none">Backtest · {test.platform}</span>
-              </div>
-              <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] font-bold md:grid-cols-4">
-                {facts.map(([label, value]) =>
-                  value ? (
-                    <div key={label}>
-                      <dt className="text-[12px] font-normal text-[#5f6775]">{label}</dt>
-                      <dd className="mt-1">{value}</dd>
-                    </div>
-                  ) : null,
-                )}
-              </dl>
-              {balance.length > 1 ? (
-                <div className="mt-6">
-                  <p className="mb-2 flex flex-wrap gap-5 text-[12px] text-[#5f6775]">
-                    <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[3px] w-4 rounded-full bg-[#5b4bc4]" />Balance</span>
-                    {equity.length > 1 ? <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[3px] w-4 rounded-full bg-[#c2410c]" />Equity</span> : null}
-                  </p>
-                  <SeriesChart
-                    unit="money"
-                    height={260}
-                    label={`Backtest balance, ${test.title}`}
-                    axisLabel="account balance in the test"
-                    series={[
-                      { key: "balance", label: "Balance", color: "#5b4bc4", points: balance },
-                      ...(equity.length > 1 ? [{ key: "equity", label: "Equity", color: "#c2410c", points: equity }] : []),
-                    ]}
-                  />
-                </div>
-              ) : null}
-              {test.notes ? <p className="mt-5 whitespace-pre-line text-[14px] leading-[22px] text-[#333]">{test.notes}</p> : null}
-              {report ? <a href={report} className="fx-btn fx-btn--secondary mt-6">Download Original Report</a> : null}
-            </li>
-          );
-        })}
-      </ol>
+      <BacktestReports items={reports} />
     </div>
+  );
+}
+
+const ratio = (kind: "calmar" | "sortino", value: number | null | undefined) =>
+  typeof value === "number" ? <span key={kind} className={`tabular-nums ${resultTone(kind, value)}`}>{formatPercent(value, { sign: false, unit: false })}</span> : null;
+
+const EXPLAINED: Record<string, string> = {
+  "Calmar ratio":
+    "Growth compared with drawdown: average yearly growth divided by the maximum drawdown. At 1.00 the two are equal; higher is better. Calculated by ForexLAB from this test.",
+  "Sortino ratio":
+    "Return compared with losses: average monthly return divided by the size of the losing months, annualized. Higher is better. Calculated by ForexLAB from closed trades, so open losses are not included.",
+};
+
+/** The figures, chart and notes of one test. */
+function Report({ test }: { test: Backtest }) {
+  const { balance, equity } = curveSeries(test.curve);
+  const facts: [string, React.ReactNode][] = [
+    ["Net profit", test.netProfitPct === null ? <NotProvided key="n" /> : <span key="n" className={`tabular-nums ${resultTone("netProfit", test.netProfitPct)}`}>{formatPercent(test.netProfitPct)}</span>],
+    ["Max drawdown", <span key="d"><Drawdown value={test.maxDrawdownPct} level={test.drawdownLevel} />{test.maxDrawdownPct === null ? null : <span className="ml-2 text-[12px] font-normal text-[#5f6775]">{BASIS[test.drawdownBasis]}</span>}</span>],
+    ["Profit factor", <ProfitFactor key="p" value={test.profitFactor} />],
+    ["Trades", test.totalTrades?.toLocaleString("en-US") ?? <NotProvided key="t" />],
+    ["Test period", `${formatDate(test.periodStart)} – ${formatDate(test.periodEnd)}`],
+    ["Instrument", [test.symbol, test.timeframe].filter(Boolean).join(", ")],
+    ["EA version", test.version],
+    ["History quality", test.historyQuality],
+    ["Data provider", test.dataProvider],
+    ["Commission", test.commission],
+    ["Spread", test.spread],
+    ["Tested on", formatDate(test.testedOn)],
+    ["Calmar ratio", ratio("calmar", test.calmarRatio)],
+    ["Sortino ratio", ratio("sortino", test.sortinoRatio)],
+  ];
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-[18px] font-black tracking-[-0.02em]">{test.title}</h3>
+        <span className="rounded-full border border-[#d5dce9] px-[10px] py-[5px] text-[11px] font-bold leading-none">Backtest · {test.platform}</span>
+      </div>
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] font-bold md:grid-cols-4">
+        {facts.map(([label, value]) =>
+          value ? (
+            <div key={label}>
+              <dt className="flex items-center gap-[6px] text-[12px] font-normal text-[#5f6775]">
+                {label}
+                {EXPLAINED[label] ? <InfoTip label={`What is the ${label}?`}>{EXPLAINED[label]}</InfoTip> : null}
+              </dt>
+              <dd className="mt-1">{value}</dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+      {balance.length > 1 ? (
+        <div className="mt-6">
+          <p className="mb-2 flex flex-wrap gap-5 text-[12px] text-[#5f6775]">
+            <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[3px] w-4 rounded-full bg-[#5b4bc4]" />Balance</span>
+            {equity.length > 1 ? <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[3px] w-4 rounded-full bg-[#c2410c]" />Equity</span> : null}
+          </p>
+          <SeriesChart
+            unit="money"
+            height={260}
+            label={`Backtest balance, ${test.title}`}
+            axisLabel="account balance in the test"
+            series={[
+              { key: "balance", label: "Balance", color: "#5b4bc4", points: balance },
+              ...(equity.length > 1 ? [{ key: "equity", label: "Equity", color: "#c2410c", points: equity }] : []),
+            ]}
+          />
+        </div>
+      ) : null}
+      {test.notes ? <p className="mt-5 whitespace-pre-line text-[14px] leading-[22px] text-[#333]">{test.notes}</p> : null}
+    </>
   );
 }

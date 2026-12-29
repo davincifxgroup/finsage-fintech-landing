@@ -46,6 +46,18 @@ export function withFigures<T extends Performance>(performance: T | null | undef
   return performance && typeof performance.growthPct === "number" ? (performance as T & { growthPct: number }) : null;
 }
 
+/** Where each shade of green begins. Only a colour scale of the past value, not a rating. */
+const GREEN_FROM = {
+  netProfit: [0, 50, 200, 500, 1000],
+  calmar: [0, 0.5, 1, 2, 3],
+  sortino: [0, 1, 2, 3, 4],
+} as const;
+
+/** CSS class of a result: red below zero, then greener the higher it is. */
+export function resultTone(kind: keyof typeof GREEN_FROM, value: number): string {
+  return value < 0 ? "growth-negative" : `gain-${GREEN_FROM[kind].filter((from) => value >= from).length}`;
+}
+
 export function formatPercent(value: number, { sign = true, digits = 2, unit = true } = {}): string {
   const text = Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const isZero = Number(Math.abs(value).toFixed(digits)) === 0;
@@ -81,20 +93,6 @@ export function stateText(performance: Performance): string {
       return `Data delayed · last figures from ${day}`;
     default:
       return "Performance data pending";
-  }
-}
-
-/** Who produced the figures, in plain words. */
-export function originText(performance: Performance): string {
-  switch (performance.origin) {
-    case "api":
-      return `Reported by ${performance.provider} through its official API.`;
-    case "export":
-      return `Calculated by ForexLAB from the account history exported by its owner. Results can differ from the figures shown on ${performance.provider}.`;
-    case "recorded":
-      return `Figures as published on ${performance.provider}, recorded by ForexLAB.`;
-    default:
-      return "";
   }
 }
 

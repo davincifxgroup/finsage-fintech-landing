@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AdvisorCard } from "@/components/advisors/AdvisorCard";
-import { CatalogImage } from "@/components/advisors/parts";
+import { CatalogImage, ProviderLink } from "@/components/advisors/parts";
 import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
 import { DotLabel, SubpageBackdrop, SubpageHeader } from "@/components/catalog/SubpageHeader";
 import { Footer } from "@/components/shared/Footer";
@@ -31,9 +31,9 @@ export default async function DeveloperPage({ params }: { params: Promise<Params
   // Only links that exist and lead where they say; nothing is shown for a missing one.
   const profiles = [
     { label: "Official website", href: safeLink(developer.websiteUrl) },
-    { label: "MQL5 profile", href: safeLink(developer.mql5Url, ["mql5.com"]) },
-    { label: "Myfxbook profile", href: safeLink(developer.myfxbookUrl, ["myfxbook.com"]) },
-  ].filter((profile): profile is { label: string; href: string } => profile.href !== null);
+    { label: "MQL5 profile", provider: "MQL5", href: safeLink(developer.mql5Url, ["mql5.com"]) },
+    { label: "Myfxbook profile", provider: "Myfxbook", href: safeLink(developer.myfxbookUrl, ["myfxbook.com"]) },
+  ].filter((profile): profile is { label: string; provider?: string; href: string } => profile.href !== null);
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-white [font-family:Lato,Arial,sans-serif]">
@@ -57,10 +57,14 @@ export default async function DeveloperPage({ params }: { params: Promise<Params
               <ul className="mt-7 flex flex-wrap gap-3" aria-label="Developer profiles">
                 {profiles.map((profile) => (
                   <li key={profile.label}>
-                    <a href={profile.href} target="_blank" rel="noopener nofollow" className="fx-btn fx-btn--secondary">
-                      {profile.label} <span aria-hidden="true">↗</span>
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
+                    {profile.provider ? (
+                      <ProviderLink large href={profile.href} provider={profile.provider} label="Developer profile" text="Profile" />
+                    ) : (
+                      <a href={profile.href} target="_blank" rel="noopener nofollow" className="fx-btn fx-btn--secondary">
+                        {profile.label} <span aria-hidden="true">↗</span>
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

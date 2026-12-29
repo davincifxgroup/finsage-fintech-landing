@@ -63,3 +63,11 @@ test('axis ticks cover the values', () => {
     assert.ok(ticks[0] <= low && ticks[ticks.length - 1] >= high && ticks.length <= 8, `${ticks}`);
   }
 });
+
+test("a better result is a stronger green, a loss is red", async () => {
+  const { resultTone } = await import("../../lib/performance.ts");
+  assert.equal(resultTone("netProfit", -0.01), "growth-negative");
+  assert.deepEqual([0, 312.89, 752.24, 3096.82].map((value) => resultTone("netProfit", value)), ["gain-1", "gain-3", "gain-4", "gain-5"]);
+  assert.deepEqual([0.4, 0.66, 1.4, 2, 3].map((value) => resultTone("calmar", value)), ["gain-1", "gain-2", "gain-3", "gain-4", "gain-5"]);
+  assert.deepEqual([0.9, 1.81, 2.88, 3, 4.41].map((value) => resultTone("sortino", value)), ["gain-1", "gain-2", "gain-3", "gain-4", "gain-5"]);
+});

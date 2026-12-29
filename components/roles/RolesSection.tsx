@@ -504,7 +504,13 @@ export function RolesSection({ advisors = [], available = true }: { advisors?: A
                   data-px="roles.investgpt.advisors"
                   aria-label="Published advisors"
                   className="
-                    mt-6 grid w-full max-w-[460px] gap-2
+                    panel-glass
+                    mt-6 w-full max-w-[460px]
+                    divide-y divide-white/15 overflow-hidden
+                    rounded-[14px] border border-white/25
+                    bg-[linear-gradient(120deg,rgba(17,20,74,0.86),rgba(24,45,128,0.80)_55%,rgba(52,34,120,0.84))]
+                    shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_18px_36px_-20px_rgba(8,14,60,0.9)]
+                    backdrop-blur-[6px]
 
                     lg:mt-[calc(var(--u)*22)]
                     lg:w-[calc(var(--u)*430)]
@@ -611,33 +617,27 @@ export function RolesSection({ advisors = [], available = true }: { advisors?: A
   );
 }
 
-/** One advisor on a white row, so the growth colours stay readable on the blue panel. */
+/** One advisor in the glass list: image, name, developer and the one figure that matters. */
 function PanelAdvisor({ advisor }: { advisor: AdvisorCard }) {
   const figures = withFigures(advisor.performance);
   const { developer } = advisor;
   return (
-    <li
-      className="
-        relative flex items-center gap-3 rounded-[12px] bg-white p-[10px] pr-4 text-black
-        transition-shadow duration-300 hover:shadow-[0_12px_26px_-12px_rgba(6,24,74,0.65)]
-      "
-    >
-      <CatalogImage src={advisor.image} name={advisor.name} size={44} />
+    <li className="group relative flex items-center gap-3 px-4 py-3 transition-colors duration-300 hover:bg-white/[0.07]">
+      <CatalogImage src={advisor.image} name={advisor.name} size={42} />
       <div className="min-w-0 flex-1">
         <Link
           href={`/advisors/${advisor.slug}`}
           {...ctaAttributes("roles_advisor", "advisor_detail", advisor.slug)}
-          className="block text-[15px] font-bold leading-[19px] after:absolute after:inset-0 after:rounded-[12px] after:content-[''] hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-white"
+          className="block text-[15px] font-bold leading-[19px] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-white"
         >
           {advisor.name}
         </Link>
-        <p className="mt-[2px] text-[12px] leading-[17px] text-[#555]">
-          by{" "}
+        <p className="mt-[2px] text-[12px] leading-[17px] text-white/75">
           {developer.slug ? (
             <Link
               href={`/developers/${developer.slug}`}
               {...ctaAttributes("roles_developer", "developer")}
-              className="relative z-10 text-[#17387f] underline decoration-[#17387f]/30 underline-offset-2 hover:decoration-current"
+              className="relative z-10 hover:text-white hover:underline hover:underline-offset-2"
             >
               {developer.displayName}
             </Link>
@@ -650,13 +650,14 @@ function PanelAdvisor({ advisor }: { advisor: AdvisorCard }) {
       <p className="shrink-0 text-right">
         {figures ? (
           <>
-            <Growth value={figures.growthPct} className="block text-[18px] font-black leading-[21px] tracking-[-0.02em]" />
-            <span className="text-[11px] leading-[14px] text-[#5f6775]">all-time growth</span>
+            <Growth value={figures.growthPct} className="block text-[17px] font-black leading-[20px] tracking-[-0.02em]" />
+            <span className="text-[11px] leading-[14px] text-white/75">all-time growth</span>
           </>
         ) : (
-          <span className="block max-w-[92px] text-[11px] leading-[14px] text-[#5f6775]">Performance data pending</span>
+          <span className="text-[11px] leading-[14px] text-white/75">Data pending</span>
         )}
       </p>
+      <span aria-hidden="true" className="text-[15px] leading-none text-white/60 transition-transform duration-300 group-hover:translate-x-[3px] group-hover:text-white">→</span>
     </li>
   );
 }

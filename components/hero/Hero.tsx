@@ -151,7 +151,7 @@ export function Hero() {
 
         {/*
           One understated sign-in link (right) into the Rebate authentication. Vendors use
-          the same sign-in; their portal link stays in the footer ("Vendor Login").
+          the same sign-in and are sent on to their portal.
         */}
         <a
           href={links.login}

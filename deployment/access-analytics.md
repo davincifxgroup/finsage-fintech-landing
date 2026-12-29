@@ -85,13 +85,13 @@ still require "Page changes based on browser history events" to be off (above).
 | `access_cta_click` | `cta_placement`, `destination` (`advisors_section`, `catalog`, `advisor_detail`, `developer`, `track_record`), `advisor_slug`, `catalog_mode` |
 | `catalog_view` | `catalog_mode` |
 | `advisor_view` | `advisor_slug`, `catalog_mode` |
-| `rebate_handoff_click` | `cta_placement`, `destination` (`login`, `dashboard`, `register`, `vendor_portal`, `support`, `rebate_home`), `advisor_slug`, `catalog_mode` |
+| `rebate_handoff_click` | `cta_placement`, `destination` (`login`, `dashboard`, `register`, `support`, `rebate_home`), `advisor_slug`, `catalog_mode` |
 
-Placements: `hero_primary`, `hero_login`, `header_login`, `header_vendor`,
+Placements: `hero_primary`, `hero_login`, `header_login`,
 `roles_advisor`, `roles_developer`, `roles_view_all`, `roles_create_account`, `catalog_card`, `catalog_card_developer`,
 `catalog_empty_create_account`, `advisor_detail_back`, `advisor_detail_get_advisor`,
 `advisor_detail_create_account`, `advisor_detail_developer`, `advisor_detail_track_record`, `final_cta`, `faq_setup_request`, `footer_login`,
-`footer_vendor`, `footer_register`, `footer_dashboard`, `footer_rebate`.
+`footer_register`, `footer_dashboard`, `footer_rebate`.
 
 No UTMs on links to Rebate or the main site. Developer pages send `page_view` only.
 
