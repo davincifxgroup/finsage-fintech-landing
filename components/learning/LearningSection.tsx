@@ -21,7 +21,7 @@ const faqItems: FaqItem[] = [
   {
     question: "How are Expert Advisors selected and tested?",
     answer:
-      "ForexLAB research is published as evaluations are completed. Depending on the advisor, an evaluation covers backtests on high-quality tick data with realistic spreads and commissions, out-of-sample and forward testing, risk and drawdown analysis, and comparison with live account records where they exist. Each advisor page states what was tested and its known limits.",
+      "ForexLAB evaluates every advisor before it can be listed. Depending on the advisor, this covers backtests on high-quality tick data with realistic spreads and commissions, out-of-sample and forward testing, risk and drawdown analysis, and comparison with live account records where they exist. Each advisor page states what was tested and its known limits.",
   },
   {
     question: "Which brokers and trading accounts are eligible?",

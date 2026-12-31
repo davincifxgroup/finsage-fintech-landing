@@ -16,9 +16,9 @@ const roles = [
     title: "No Upfront License Fees",
     description: (
       <>
-        Access Expert Advisors
+        Access professionally evaluated
         <br />
-        without purchasing
+        Expert Advisors without purchasing
         <br />
         a license.
       </>
@@ -182,7 +182,7 @@ export function RolesSection({ advisors: listed = [], available = true }: { advi
           >
             Broker partner commissions fund Access, so you can use{" "}
             <br className="hidden lg:block" />
-            EAs without purchasing a license.
+            evaluated EAs without purchasing a license.
             <span
               className="
                 mt-2 block text-[12px] leading-[18px] text-[#555]
@@ -556,7 +556,7 @@ export function RolesSection({ advisors: listed = [], available = true }: { advi
                   "
                 >
                   {available
-                    ? "The first advisors are being prepared. Listings appear only when approved."
+                    ? "The first advisors are in evaluation. Listings appear only when approved."
                     : "The advisor catalog is temporarily unavailable. Please try again in a few minutes."}
                 </p>
               )}

@@ -31,4 +31,3 @@ production values; the build ID is local and differs per build.
 | Date | Request | Change |
 |---|---|---|
 | 23 December 2026 | Owner's brief "Public Website and Client Dashboard Modernization" | The advisor panel shows published advisors with image, developer and all-time growth instead of fictional products and prices. "Explore Advisors" and "Get Access" use the blue-to-cyan button style. Layout, other copy and animations are unchanged. The commit and build are recorded here after the owner's visual approval. |
-| 31 December 2026 | Owner's replacement for the claim that every advisor is evaluated before it is listed | The text under "Our Evaluation Goes Further." is the owner's sentence. The top strip, hero line, first step of "How Access works", first "How Access Is Funded" card and its subtitle, one FAQ answer, the empty state and the page description no longer promise an evaluation before listing. Layout and animations are unchanged. |

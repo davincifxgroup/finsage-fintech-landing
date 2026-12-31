@@ -12,7 +12,7 @@ import { asset, links, sectionNav } from "@/lib/site";
 const stripFacts: { text: string; from: "base" | "sm" | "md" | "lg" | "xl" }[] = [
   { text: "No upfront license payment", from: "base" },
   { text: "MT4 / MT5 Expert Advisors", from: "sm" },
-  { text: "Monitored track records", from: "lg" },
+  { text: "Independently evaluated", from: "lg" },
   { text: "License issued after account approval", from: "xl" },
 ];
 
@@ -520,7 +520,7 @@ export function Hero() {
               max-md:leading-[19px]
             "
           >
-            Expert Advisors for MT4 and MT5 traders.
+            Independently evaluated Expert Advisors for MT4 and MT5 traders.
           </p>
 
           {/* =================================================
