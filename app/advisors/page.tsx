@@ -66,7 +66,7 @@ export default async function AdvisorsPage() {
           <div className="mt-14 rounded-[6px] bg-[#4e82f3] p-8 text-white sm:p-10">
             <DotLabel light>Advisor Catalog</DotLabel>
             <p className="mt-6 text-[27px] font-bold leading-[30px] tracking-[-0.025em]">
-              {available ? "The first advisors are in evaluation." : "The catalog is temporarily unavailable."}
+              {available ? "The first advisors are being prepared." : "The catalog is temporarily unavailable."}
             </p>
             <p className="mt-4 max-w-[560px] text-[14px] leading-[22px] text-white/95">
               {available

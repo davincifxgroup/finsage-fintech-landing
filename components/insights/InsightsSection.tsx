@@ -182,8 +182,8 @@ export function InsightsSection() {
               lg:leading-[calc(var(--u)*20)]
             "
           >
-            Every Expert Advisor must undergo independent technical evaluation before
-            it can be listed on ForexLAB Access.
+            Explore advisor profiles, available backtests and performance data. ForexLAB research
+            is published as evaluations are completed.
           </p>
 
           <ul

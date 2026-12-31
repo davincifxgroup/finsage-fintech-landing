@@ -5,7 +5,7 @@ const steps = [
   {
     number: "01",
     title: "Choose Your EA",
-    description: "Explore independently evaluated trading algorithms.",
+    description: "Explore advisor profiles and track records.",
   },
   {
     number: "02",

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(ACCESS_URL),
   title: HOME_TITLE,
   description:
-    "Independently evaluated MT4/MT5 Expert Advisors. The developer issues an account-bound license after your partner account is approved; broker partner commission funds the service.",
+    "MT4/MT5 Expert Advisors. The developer issues an account-bound license after your partner account is approved; broker partner commission funds the service.",
   // Not indexable unless the build opts in (NEXT_PUBLIC_ACCESS_INDEXABLE). Until then Nginx
   // also sends "X-Robots-Tag: noindex, nofollow, noarchive" for every response.
   robots: INDEXABLE ? { index: true, follow: true } : { index: false, follow: false, noarchive: true },
