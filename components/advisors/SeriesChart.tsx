@@ -27,6 +27,7 @@ export function SeriesChart({
   invert = false,
   axisLabel,
   surface = "#ffffff",
+  sample = false,
 }: {
   series: Series[];
   label: string;
@@ -38,6 +39,8 @@ export function SeriesChart({
   invert?: boolean;
   axisLabel?: string;
   surface?: string;
+  /** Demonstration data: written across the plot itself, so a screenshot keeps the label. */
+  sample?: boolean;
 }) {
   const gradient = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -129,7 +132,7 @@ export function SeriesChart({
         height={height}
         role="img"
         tabIndex={0}
-        aria-label={`${label}, ${formatDay(main[0][0])} to ${formatDay(last[0])}. Last value ${format(last[1])}. Use the arrow keys to read values.`}
+        aria-label={`${sample ? "Sample data, not a real result. " : ""}${label}, ${formatDay(main[0][0])} to ${formatDay(last[0])}. Last value ${format(last[1])}. Use the arrow keys to read values.`}
         className="chart-plot block touch-pan-y rounded-[4px]"
         onPointerMove={onPointer}
         onPointerDown={onPointer}
@@ -173,6 +176,22 @@ export function SeriesChart({
             <path key={item.key} d={path(item.points)} fill="none" stroke={item.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           ))}
         </g>
+
+        {sample ? (
+          <text
+            x={(left + right) / 2}
+            y={(top + bottom) / 2 + (compact ? 6 : 12)}
+            textAnchor="middle"
+            fontSize={compact ? 17 : Math.min(34, width / 14)}
+            fontWeight="900"
+            letterSpacing="0.06em"
+            fill="#8a4b00"
+            fillOpacity="0.42"
+            pointerEvents="none"
+          >
+            {compact ? "SAMPLE" : "SAMPLE · NOT REAL"}
+          </text>
+        ) : null}
 
         {day !== null ? (
           <g pointerEvents="none">

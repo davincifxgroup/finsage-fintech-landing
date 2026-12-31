@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { CatalogImage, currentAvailability, Growth } from "@/components/advisors/parts";
+import { CatalogImage, currentAvailability, Growth, SampleTag } from "@/components/advisors/parts";
 import type { AdvisorCard } from "@/lib/catalog";
 import { withFigures } from "@/lib/performance";
 import { ctaAttributes } from "@/lib/analytics";
@@ -53,7 +53,11 @@ const roles = [
   },
 ];
 
-export function RolesSection({ advisors = [], available = true }: { advisors?: AdvisorCard[]; available?: boolean }) {
+export function RolesSection({ advisors: listed = [], available = true }: { advisors?: AdvisorCard[]; available?: boolean }) {
+  // Demonstration data appears here only while there is nothing real to show, never beside it.
+  const real = listed.filter((advisor) => !advisor.demonstration);
+  const sample = real.length === 0 && listed.length > 0;
+  const advisors = sample ? listed : real;
   const hasAdvisors = advisors.length > 0;
   const comingSoon = advisors.length > 0 && advisors.every((advisor) => currentAvailability(advisor) === "coming_soon");
   return (
@@ -502,7 +506,7 @@ export function RolesSection({ advisors = [], available = true }: { advisors?: A
                 <>
                 <ul
                   data-px="roles.investgpt.advisors"
-                  aria-label="Published advisors"
+                  aria-label={sample ? "Sample profiles" : "Published advisors"}
                   className="
                     panel-glass
                     mt-6 w-full max-w-[460px]
@@ -533,8 +537,10 @@ export function RolesSection({ advisors = [], available = true }: { advisors?: A
                     lg:leading-[calc(var(--u)*17)]
                   "
                 >
-                  {comingSoon ? "License selection is not open yet. " : ""}Growth is all-time, from the monitoring source named on each advisor
-                  page. Past performance does not predict future results.
+                  {sample ? "Sample data: these advisors and figures are fictional and show how the catalog looks. " : null}
+                  {comingSoon && !sample ? "License selection is not open yet. " : null}
+                  {sample ? null : "Growth is all-time, from the monitoring source named on each advisor page. "}
+                  Past performance does not predict future results.
                 </p>
                 </>
               ) : (
@@ -589,7 +595,7 @@ export function RolesSection({ advisors = [], available = true }: { advisors?: A
                     lg:text-[calc(var(--u)*13)]
                   "
                 >
-                  {advisors.length === 1 ? "View the advisor" : `View all ${advisors.length} advisors`}
+                  {sample ? "View the sample profiles" : advisors.length === 1 ? "View the advisor" : `View all ${advisors.length} advisors`}
                   &nbsp; →
                 </a>
               ) : (
@@ -646,12 +652,13 @@ function PanelAdvisor({ advisor }: { advisor: AdvisorCard }) {
           )}{" "}
           · <span className="whitespace-nowrap">{advisor.platforms.join(" / ")}</span>
         </p>
+        {advisor.demonstration ? <SampleTag className="mt-[5px]" /> : null}
       </div>
       <p className="shrink-0 text-right">
         {figures ? (
           <>
             <Growth value={figures.growthPct} className="block text-[17px] font-black leading-[20px] tracking-[-0.02em]" />
-            <span className="text-[11px] leading-[14px] text-white/75">all-time growth</span>
+            <span className="text-[11px] leading-[14px] text-white/75">{advisor.demonstration ? "sample growth" : "all-time growth"}</span>
           </>
         ) : (
           <span className="text-[11px] leading-[14px] text-white/75">Data pending</span>

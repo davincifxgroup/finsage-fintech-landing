@@ -13,7 +13,8 @@
  * https://rebate.ea-forexlab.com/api/access/catalog in production, or a local Django
  * URL for review). There is deliberately no default host: an unset variable must never
  * send requests to a real environment. Unset = catalog unavailable = empty state.
- * ACCESS_CATALOG_REVALIDATE_SECONDS (default 60; 0 = no caching, for local review).
+ * ACCESS_CATALOG_REVALIDATE_SECONDS (default 60; 0 = no caching, for local review) applies to the
+ * list. Advisor and developer pages always read the current record.
  *
  * If the API cannot be reached, lists say that the catalog is temporarily unavailable and a
  * single page fails with an error, never with "not found". There is no fallback data: every
@@ -28,12 +29,14 @@ import { MAIN_SITE_URL, REBATE_URL } from "@/lib/site";
 
 export const CATALOG_API_VERSION = 2;
 
-export type Developer = { displayName: string; slug: string | null; avatar: string | null };
+/** `demonstration` (absent from an older API): a fictional sample that every page must label. */
+export type Developer = { displayName: string; slug: string | null; avatar: string | null; demonstration?: boolean };
 export type Availability = "open" | "coming_soon" | "paused";
 
 export type AdvisorCard = {
   slug: string;
   name: string;
+  demonstration?: boolean;
   developer: Developer;
   image: string | null;
   shortDescription: string;
@@ -147,13 +150,17 @@ const apiBase = (): string | null => {
   return value.replace(/\/$/, "");
 };
 
+const LIST_PATH = "/advisors/";
+
 const revalidateSeconds = () => {
   const raw = Number(process.env.ACCESS_CATALOG_REVALIDATE_SECONDS ?? "60");
   return Number.isFinite(raw) && raw >= 0 ? raw : 60;
 };
 
-const fetchOptions = (): RequestInit & { next?: { revalidate: number } } => {
-  const seconds = revalidateSeconds();
+/** Only the list is cached. Next.js replaces a cached response only with a successful one, so a
+ *  cached profile would stay public after it is withdrawn or the API is switched off. */
+const fetchOptions = (path: string): RequestInit & { next?: { revalidate: number } } => {
+  const seconds = path === LIST_PATH ? revalidateSeconds() : 0;
   return seconds === 0 ? { cache: "no-store" } : { next: { revalidate: seconds } };
 };
 
@@ -182,14 +189,22 @@ const card = <T extends { image: string | null; developer: Developer }>(value: T
 
 class CatalogUnavailable extends Error {}
 
-/** The payload's `key`, or null for 404. Throws CatalogUnavailable for anything else. */
+/** Django's own answer for a record that is not public. Any other 404 comes from an API that is
+ *  switched off (ACCESS_PUBLIC_CATALOG_ENABLED) or from a wrong address: an outage. */
+const isNotPublic = async (response: Response) => {
+  const body = await response.json().catch(() => null);
+  return body?.detail === "Not found.";
+};
+
+/** The payload's `key`, or null when the record is not public. Throws CatalogUnavailable for
+ *  anything else. */
 async function read<T>(path: string, key: string): Promise<T | null> {
   const base = apiBase();
   if (!base) throw new CatalogUnavailable("ACCESS_CATALOG_API_URL is not set");
   let problem: string;
   try {
-    const response = await fetch(`${base}${path}`, fetchOptions());
-    if (response.status === 404) return null;
+    const response = await fetch(`${base}${path}`, fetchOptions(path));
+    if (response.status === 404 && (await isNotPublic(response))) return null;
     if (response.ok) {
       const body = await response.json();
       if (body?.version === CATALOG_API_VERSION && body[key]) return body[key] as T;
@@ -209,7 +224,7 @@ async function read<T>(path: string, key: string): Promise<T | null> {
 /** Published advisors; `available: false` when the catalog could not be read. */
 export async function getCatalog(): Promise<Catalog> {
   try {
-    const advisors = await read<AdvisorCard[]>("/advisors/", "advisors");
+    const advisors = await read<AdvisorCard[]>(LIST_PATH, "advisors");
     return Array.isArray(advisors) ? { advisors: advisors.map(card), available: true } : { advisors: [], available: false };
   } catch (error) {
     unstable_rethrow(error);

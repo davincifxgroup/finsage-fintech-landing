@@ -21,8 +21,8 @@ export default async function Home() {
   // Published advisors from the Rebate catalog API (empty list -> honest empty state).
   const { advisors, available } = await getCatalog();
   return (
-    <main>
-      <AnalyticsPage route="home" catalogMode={catalogModeOf(advisors)} title={HOME_TITLE} />
+    <main className="overflow-x-clip">{/* Pinned sections are a fraction of a pixel too wide on a scaled display. */}
+      <AnalyticsPage route="home" catalogMode={catalogModeOf(advisors.filter((advisor) => !advisor.demonstration))} title={HOME_TITLE} />
       <LandingMotionController />
       <Hero />
       <ResearchToolsStrip />

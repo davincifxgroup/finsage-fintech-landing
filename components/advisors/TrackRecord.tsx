@@ -14,7 +14,7 @@ const pill = (on: boolean) =>
   }`;
 
 /** Interactive monitored history: growth, drawdown and calendar returns. */
-export function TrackRecord({ track, name }: { track: Track; name: string }) {
+export function TrackRecord({ track, name, sample = false }: { track: Track; name: string; sample?: boolean }) {
   const [period, setPeriod] = useState<PeriodKey>("All");
 
   const start = periodStart(track.growth, PERIODS.find((item) => item.key === period)!.months) ?? track.growth[0][0];
@@ -47,7 +47,7 @@ export function TrackRecord({ track, name }: { track: Track; name: string }) {
         {period === "All" ? null : <span className="text-[#5f6775]"> · recalculated by ForexLAB from the daily data</span>}
       </p>
       <div className="mt-3">
-        <SeriesChart series={[{ key: "growth", label: "Growth", color: result < 0 ? GROWTH_DOWN : GROWTH_UP, points: growth }]} height={320} label={`Growth of ${name}`} axisLabel="growth in percent" />
+        <SeriesChart sample={sample} series={[{ key: "growth", label: "Growth", color: result < 0 ? GROWTH_DOWN : GROWTH_UP, points: growth }]} height={320} label={`Growth of ${name}`} axisLabel="growth in percent" />
       </div>
 
       <h3 className="mt-10 text-[16px] font-bold">Drawdown</h3>
@@ -58,6 +58,7 @@ export function TrackRecord({ track, name }: { track: Track; name: string }) {
       <div className="mt-3">
         <SeriesChart
           invert
+          sample={sample}
           signed={false}
           series={[{ key: "drawdown", label: "Drawdown", color: "#cf3a33", points: drawdown }]}
           height={180}

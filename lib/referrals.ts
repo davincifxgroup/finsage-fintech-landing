@@ -12,8 +12,12 @@ export const REFERRAL_HIGHER_RATE = 20;
 export const REFERRAL_HIGHER_AFTER = 10;
 export const REFERRAL_MONTHS = 12;
 
-/** Off unless the build sets NEXT_PUBLIC_ACCESS_REFERRALS=open: no page, link or code. */
-export const REFERRALS_OPEN = process.env.NEXT_PUBLIC_ACCESS_REFERRALS === "open";
+/**
+ * Off unless the build sets NEXT_PUBLIC_ACCESS_REFERRALS=open: no page, link or code. It also
+ * needs open onboarding, because an invitation leads to a sign-up for Access.
+ */
+export const REFERRALS_OPEN =
+  process.env.NEXT_PUBLIC_ACCESS_REFERRALS === "open" && process.env.NEXT_PUBLIC_ACCESS_ONBOARDING === "open";
 
 const CODE = /^[A-Z0-9]{4,16}$/;
 
