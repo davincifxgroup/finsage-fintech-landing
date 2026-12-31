@@ -52,12 +52,30 @@ no `loading.tsx`: streaming would answer unknown slugs with status 200.
 | Variable | Default | Purpose |
 |---|---|---|
 | `ACCESS_CATALOG_API_URL` | none, must be set | API base (server side only). Needed at build time too: images are accepted only from this host. No default host, so an unset variable never contacts a real environment; unset means "unavailable". |
+| `NEXT_PUBLIC_ACCESS_ONBOARDING` | off | `open` shows "Select" and the sign-up for Access. Off: "Coming soon", and no link leads to a Rebate page that is hidden while Access is closed there. Build time. |
+| `NEXT_PUBLIC_ACCESS_REFERRALS` | off | `open` shows the referral program and carries `?ref=` codes. Works only together with open onboarding. Build time. |
 | `NEXT_PUBLIC_ACCESS_INDEXABLE` | off | `true` allows search engines and fills the sitemap. Build time. |
 | `NEXT_PUBLIC_ACCESS_SITE_URL` | `https://access.ea-forexlab.com` | Base of canonical and social links. Build time. |
-| `ACCESS_CATALOG_REVALIDATE_SECONDS` | `60` | Incremental revalidation. `0` = always fresh, for local review. |
+| `ACCESS_CATALOG_REVALIDATE_SECONDS` | `60` | Revalidation of the advisor list. `0` = always fresh, for local review. Profiles are never cached, so a withdrawn one disappears at once. |
 
 If the variable is unset or the API is unreachable, the pages say that the catalog is unavailable and log
 `[access-catalog] … unavailable`. Nothing is invented or cached locally.
+The API has its own switch in Rebate (`ACCESS_PUBLIC_CATALOG_ENABLED`); switched off, it counts as unreachable, not as "not found".
+
+## Sample advisors
+
+An advisor with `demonstration: true` is fictional. It is listed apart under "Sample Profiles", and its card, profile, charts,
+tests and social preview are labelled "Sample data". It has no product links, cannot be selected and is left out of the
+sitemap and of structured data. The homepage shows samples only when nothing real is published. Production needs none.
+
+## Check a running site
+
+```bash
+corepack pnpm check:site SITE_URL REBATE_URL API_URL
+```
+
+It visits every page, image and report, and fails on an error, a missing `noindex`, a missing sample label, or a link to a Rebate
+page that is hidden while Access is closed. It is written for that state: with open onboarding its link rule no longer applies.
 
 ## Local startup
 

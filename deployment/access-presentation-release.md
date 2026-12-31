@@ -354,6 +354,9 @@ the unit and Node can stay installed for the next attempt.
 
 ## Later updates
 
+The release that shows the real catalog follows `docs/deploy/release-access-public-site.md` in the Rebate repository. It needs the catalog API
+switched on there first, and `ACCESS_CATALOG_DEMO` removed from `access.env`.
+
 A new reviewed commit is built into a new `releases/<commit>` directory (step 5), then
 `current` is re-pointed and the service restarted
 (`sudo ln -sfn "$R" /srv/forexlab-access/current && sudo systemctl restart forexlab-access`).
