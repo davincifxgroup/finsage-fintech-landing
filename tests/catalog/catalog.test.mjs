@@ -57,3 +57,15 @@ test('the sample mark reaches the pages', async () => {
   assert.equal(found.demonstration, true);
   assert.equal(found.developer.demonstration, true);
 });
+
+test('only the list is cached: a withdrawn profile must not stay public', async () => {
+  const options = {};
+  globalThis.fetch = async (url, init) => {
+    options[new URL(url).pathname.replace('/api/access/catalog', '')] = init;
+    return new Response(JSON.stringify({ detail: 'Not found.' }), { status: 404 });
+  };
+  await getCatalog();
+  await getPublishedAdvisor('qwirium');
+  await getDeveloper('someone');
+  assert.deepEqual(options, { '/advisors/': { next: { revalidate: 60 } }, '/advisors/qwirium/': { cache: 'no-store' }, '/developers/someone/': { cache: 'no-store' } });
+});

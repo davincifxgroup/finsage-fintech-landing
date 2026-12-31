@@ -13,7 +13,8 @@
  * https://rebate.ea-forexlab.com/api/access/catalog in production, or a local Django
  * URL for review). There is deliberately no default host: an unset variable must never
  * send requests to a real environment. Unset = catalog unavailable = empty state.
- * ACCESS_CATALOG_REVALIDATE_SECONDS (default 60; 0 = no caching, for local review).
+ * ACCESS_CATALOG_REVALIDATE_SECONDS (default 60; 0 = no caching, for local review) applies to the
+ * list. Advisor and developer pages always read the current record.
  *
  * If the API cannot be reached, lists say that the catalog is temporarily unavailable and a
  * single page fails with an error, never with "not found". There is no fallback data: every
@@ -149,13 +150,17 @@ const apiBase = (): string | null => {
   return value.replace(/\/$/, "");
 };
 
+const LIST_PATH = "/advisors/";
+
 const revalidateSeconds = () => {
   const raw = Number(process.env.ACCESS_CATALOG_REVALIDATE_SECONDS ?? "60");
   return Number.isFinite(raw) && raw >= 0 ? raw : 60;
 };
 
-const fetchOptions = (): RequestInit & { next?: { revalidate: number } } => {
-  const seconds = revalidateSeconds();
+/** Only the list is cached. Next.js replaces a cached response only with a successful one, so a
+ *  cached profile would stay public after it is withdrawn or the API is switched off. */
+const fetchOptions = (path: string): RequestInit & { next?: { revalidate: number } } => {
+  const seconds = path === LIST_PATH ? revalidateSeconds() : 0;
   return seconds === 0 ? { cache: "no-store" } : { next: { revalidate: seconds } };
 };
 
@@ -198,7 +203,7 @@ async function read<T>(path: string, key: string): Promise<T | null> {
   if (!base) throw new CatalogUnavailable("ACCESS_CATALOG_API_URL is not set");
   let problem: string;
   try {
-    const response = await fetch(`${base}${path}`, fetchOptions());
+    const response = await fetch(`${base}${path}`, fetchOptions(path));
     if (response.status === 404 && (await isNotPublic(response))) return null;
     if (response.ok) {
       const body = await response.json();
@@ -219,7 +224,7 @@ async function read<T>(path: string, key: string): Promise<T | null> {
 /** Published advisors; `available: false` when the catalog could not be read. */
 export async function getCatalog(): Promise<Catalog> {
   try {
-    const advisors = await read<AdvisorCard[]>("/advisors/", "advisors");
+    const advisors = await read<AdvisorCard[]>(LIST_PATH, "advisors");
     return Array.isArray(advisors) ? { advisors: advisors.map(card), available: true } : { advisors: [], available: false };
   } catch (error) {
     unstable_rethrow(error);
