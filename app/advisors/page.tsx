@@ -70,7 +70,10 @@ export default async function AdvisorsPage() {
             </p>
             <p className="mt-4 max-w-[560px] text-[14px] leading-[22px] text-white/95">
               {available
-                ? "Listings appear only when they are approved. We do not publish projected returns."
+                ? samples.length > 0
+                  // The sample profiles below are placeholders, so that part of the sentence would be untrue.
+                  ? "Listings appear only when they are approved. We do not publish projected returns."
+                  : "Listings appear only when they are approved. We do not publish placeholder strategies, projected returns or reviews."
                 : "The advisor data could not be loaded. Please try again in a few minutes."}
             </p>
             {available ? (

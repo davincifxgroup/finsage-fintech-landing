@@ -205,9 +205,9 @@ export function FinalCTA() {
                 lg:tracking-[-0.055em]
               "
             >
-              {ACCESS_ONBOARDING_OPEN ? "Start with one" : "Start with the"}
+              Start with one
               <br />
-              {ACCESS_ONBOARDING_OPEN ? "ForexLAB account." : "track records."}
+              ForexLAB account.
             </h2>
 
             {/* ================================================= */}
@@ -233,9 +233,7 @@ export function FinalCTA() {
                 lg:tracking-[0.005em]
               "
             >
-              {ACCESS_ONBOARDING_OPEN
-                ? "Create your account, link an eligible partner account and choose an advisor."
-                : "Compare the advisors, their track records and the source of every figure."}{" "}
+              Create your account, link an eligible partner account and choose an advisor.{" "}
               <br className="hidden lg:block" />
               Spreads and commissions stay the same; Access accounts earn no cashback.{" "}
               <br className="hidden lg:block" />
