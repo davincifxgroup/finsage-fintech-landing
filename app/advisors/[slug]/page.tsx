@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Arrow, AVAILABILITY, currentAvailability, CatalogImage, DemoLink, Drawdown, Growth, NotProvided, ProfitFactor, ProviderLink } from "@/components/advisors/parts";
+import { Arrow, AVAILABILITY, currentAvailability, CatalogImage, DemoLink, Drawdown, Growth, NotProvided, ProfitFactor, ProviderLink, SampleNotice, SampleTag } from "@/components/advisors/parts";
 import { Monitoring, MonitoringPanel, MonitoringSwitch } from "@/components/advisors/Monitoring";
 import { Backtests, IndependentReview } from "@/components/advisors/Research";
 import { TrackRecord } from "@/components/advisors/TrackRecord";
@@ -28,10 +28,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const advisor = await getPublishedAdvisor((await params).slug);
   if (!advisor) return { title: "Advisor not found | ForexLAB Access" };
   const title = advisorTitle(advisor);
+  if (advisor.demonstration) return { title, description: SAMPLE_TEXT, robots: { index: false, follow: false } };
   const description = `${advisor.shortDescription} Monitored track record and independent research. No upfront license payment.`;
   const url = `/advisors/${advisor.slug}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
 }
+
+const SAMPLE_TEXT = "This advisor, its developer and every figure, chart, test and review on this page are fictional. They show how the page works and are not results of any real product.";
 
 /** Structured data without an offer, a price or a rating: none is published. */
 function structuredData(advisor: AdvisorDetail) {
@@ -75,9 +78,9 @@ function Prose({ text }: { text: string }) {
 }
 
 /** The key figures of one monitored account, with their source and the public note on it. */
-function AccountFigures({ performance }: { performance: PerformanceDetail | null }) {
+function AccountFigures({ performance, sample }: { performance: PerformanceDetail | null; sample: boolean }) {
   const figures = withFigures(performance);
-  const source = safeLink(performance?.sourceUrl, PROVIDER_HOSTS);
+  const source = sample ? null : safeLink(performance?.sourceUrl, PROVIDER_HOSTS);
   return (
     <>
       {figures ? (
@@ -127,13 +130,13 @@ function AccountFigures({ performance }: { performance: PerformanceDetail | null
 }
 
 /** The day-by-day history of one monitored account. */
-function AccountTrack({ performance, name }: { performance: PerformanceDetail | null; name: string }) {
+function AccountTrack({ performance, name, sample }: { performance: PerformanceDetail | null; name: string; sample: boolean }) {
   const figures = withFigures(performance);
   return performance?.track && figures ? (
     <>
-      <TrackRecord track={performance.track} name={`${name}${figures.accountLabel ? `, ${figures.accountLabel}` : ""}`} />
+      <TrackRecord sample={sample} track={performance.track} name={`${name}${figures.accountLabel ? `, ${figures.accountLabel}` : ""}`} />
       <p className="mt-6 text-[12px] leading-[19px] text-[#5f6775]">
-        Source: {figures.provider}{figures.accountLabel ? ` · ${figures.accountLabel}` : ""}. Data through{" "}
+        Source: {sample ? "fictional sample" : figures.provider}{figures.accountLabel ? ` · ${figures.accountLabel}` : ""}. Data through{" "}
         {formatDay(performance.track.growth[performance.track.growth.length - 1][0])}
         {figures.updatedAt ? `; last successful update ${formatDay(figures.updatedAt)}` : ""}.
       </p>
@@ -149,8 +152,9 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
     notFound();
   }
   const analysisUrl = safeAnalysisUrl(advisor.analysisUrl);
-  const productUrl = safeLink(advisor.mql5ProductUrl, ["mql5.com"]);
-  const mt4ProductUrl = safeLink(advisor.mql5Mt4ProductUrl, ["mql5.com"]);
+  const sample = advisor.demonstration === true;
+  const productUrl = sample ? null : safeLink(advisor.mql5ProductUrl, ["mql5.com"]);
+  const mt4ProductUrl = sample ? null : safeLink(advisor.mql5Mt4ProductUrl, ["mql5.com"]);
   const { developer } = advisor;
   // The main account first, then the further ones. They are shown one at a time, never combined.
   const accounts = [advisor.performance, ...(advisor.otherAccounts ?? [])].map((performance, index) => ({
@@ -159,7 +163,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
     performance,
   }));
   const availability = currentAvailability(advisor);
-  const isOpen = availability === "open";
+  const isOpen = availability === "open" && !sample;
   const facts = [
     ["Platform", advisor.platforms.map((platform) => (platform === "MT4" ? "MetaTrader 4" : "MetaTrader 5")).join(", ")],
     ["Instruments", advisor.instruments.join(", ")],
@@ -170,7 +174,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-white [font-family:Lato,Arial,sans-serif]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(advisor) }} />
+      {sample ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(advisor) }} />}
       <SubpageBackdrop />
       <SubpageHeader />
       <AnalyticsPage route="advisor" catalogMode="live" slug={advisor.slug} title={advisorTitle(advisor)} />
@@ -180,6 +184,8 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
         <Link href="/advisors" {...ctaAttributes("advisor_detail_back", "catalog")} className="mt-10 inline-flex text-[13px] font-bold lg:mt-14">
           ← All advisors
         </Link>
+
+        {sample ? <SampleNotice className="mt-6">{SAMPLE_TEXT}</SampleNotice> : null}
 
         <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[1fr_360px] lg:items-start lg:gap-16">
           <div className="min-w-0">
@@ -216,7 +222,9 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
               and not permanent. Access accounts do not earn cashback.
             </p>
             <p className="mt-5 rounded-[9px] border border-[#e1e6ef] bg-white px-4 py-3 text-[12px] leading-[18px] text-[#444]">
-              {isOpen
+              {sample
+                ? "This is a sample page. There is no such advisor to select."
+                : isOpen
                 ? "Select this advisor in your ForexLAB dashboard, then choose the trading account. ForexLAB confirms the account, and the developer issues a license bound to it."
                 : availability === "paused"
                   ? "New selections are paused. Existing licenses are not affected."
@@ -232,7 +240,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
                   Get This Advisor <Arrow />
                 </OnboardingAction>
               ) : (
-                <span role="link" aria-disabled="true" className="fx-btn fx-btn--primary">{AVAILABILITY[availability]}</span>
+                <span role="link" aria-disabled="true" className="fx-btn fx-btn--primary">{sample ? "Not a real product" : AVAILABILITY[availability]}</span>
               )}
               {accounts.some((item) => item.performance?.track) ? (
                 <a href="#track-record" {...ctaAttributes("advisor_detail_track_record", "track_record", advisor.slug)} className={`fx-btn ${isOpen ? "fx-btn--secondary" : "fx-btn--primary"}`}>
@@ -268,15 +276,17 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
 
         <section aria-labelledby="metrics-title" className="mt-14 lg:mt-16">
           <h2 id="metrics-title" className="sr-only">Key metrics</h2>
+          {sample ? <p className="mb-4"><SampleTag /></p> : null}
           <MonitoringSwitch accounts={accounts} controls="account-figures" />
-          <MonitoringPanel id="account-figures" panels={accounts.map((item) => ({ key: item.key, panel: <AccountFigures performance={item.performance} /> }))} />
+          <MonitoringPanel id="account-figures" panels={accounts.map((item) => ({ key: item.key, panel: <AccountFigures performance={item.performance} sample={sample} /> }))} />
         </section>
 
         <div className="mt-16 lg:mt-20">
           {accounts.some((item) => withFigures(item.performance)) ? (
             <Block label="Track record" id="track-record">
+              {sample ? <p className="mb-4"><SampleTag /></p> : null}
               <MonitoringSwitch accounts={accounts} controls="account-track" />
-              <MonitoringPanel id="account-track" panels={accounts.map((item) => ({ key: item.key, panel: <AccountTrack performance={item.performance} name={advisor.name} /> }))} />
+              <MonitoringPanel id="account-track" panels={accounts.map((item) => ({ key: item.key, panel: <AccountTrack sample={sample} performance={item.performance} name={advisor.name} /> }))} />
             </Block>
           ) : null}
 
@@ -286,11 +296,11 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
           </Block>
 
           <Block label="ForexLAB Independent Review" id="review">
-            <IndependentReview review={advisor.review} />
+            <IndependentReview review={advisor.review} sample={sample} />
           </Block>
 
           <Block label="Independent Backtesting" id="backtests">
-            <Backtests tests={advisor.backtests} />
+            <Backtests tests={advisor.backtests} sample={sample} />
           </Block>
 
           {advisor.evaluationSummary || advisor.evidence.length > 0 || analysisUrl ? (

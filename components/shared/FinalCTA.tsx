@@ -1,5 +1,24 @@
-import { links } from "@/lib/site";
+import Link from "next/link";
+
+import { ctaAttributes } from "@/lib/analytics";
+import { ACCESS_ONBOARDING_OPEN, links } from "@/lib/site";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
+
+const BUTTON = `
+  fx-btn
+  fx-btn--primary
+  mt-12
+  min-w-[150px]
+
+  lg:mt-[calc(var(--u)*46)]
+  lg:h-[calc(var(--u)*44)]
+  lg:w-[calc(var(--u)*150)]
+
+  lg:rounded-[calc(var(--u)*11)]
+  lg:px-0
+
+  lg:text-[calc(var(--u)*13)]
+`;
 
 export function FinalCTA() {
   return (
@@ -186,9 +205,9 @@ export function FinalCTA() {
                 lg:tracking-[-0.055em]
               "
             >
-              Start with one
+              {ACCESS_ONBOARDING_OPEN ? "Start with one" : "Start with the"}
               <br />
-              ForexLAB account.
+              {ACCESS_ONBOARDING_OPEN ? "ForexLAB account." : "track records."}
             </h2>
 
             {/* ================================================= */}
@@ -214,7 +233,9 @@ export function FinalCTA() {
                 lg:tracking-[0.005em]
               "
             >
-              Create your account, link an eligible partner account and choose an advisor.{" "}
+              {ACCESS_ONBOARDING_OPEN
+                ? "Create your account, link an eligible partner account and choose an advisor."
+                : "Compare the advisors, their track records and the source of every figure."}{" "}
               <br className="hidden lg:block" />
               Spreads and commissions stay the same; Access accounts earn no cashback.{" "}
               <br className="hidden lg:block" />
@@ -225,28 +246,21 @@ export function FinalCTA() {
             {/* BUTTON — ALREADY PASS                             */}
             {/* ================================================= */}
 
+            {ACCESS_ONBOARDING_OPEN ? (
             <OnboardingAction
               dataPx="final-cta.button"
               href={links.register}
               analytics={{ placement: "final_cta", destination: "register" }}
-              className="
-                fx-btn
-                fx-btn--primary
-                mt-12
-                min-w-[150px]
-
-                lg:mt-[calc(var(--u)*46)]
-                lg:h-[calc(var(--u)*44)]
-                lg:w-[calc(var(--u)*150)]
-
-                lg:rounded-[calc(var(--u)*11)]
-                lg:px-0
-
-                lg:text-[calc(var(--u)*13)]
-              "
+              className={BUTTON}
             >
               Get Access <span aria-hidden="true" className="fx-btn-arrow">→</span>
             </OnboardingAction>
+            ) : (
+              // Client access is closed: the site is for reading, so the last step is the catalog.
+              <Link data-px="final-cta.button" href="/advisors" {...ctaAttributes("final_cta", "catalog")} className={BUTTON}>
+                Explore Advisors <span aria-hidden="true" className="fx-btn-arrow">→</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>

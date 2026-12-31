@@ -48,6 +48,21 @@ export function Drawdown({ value, level }: { value: number | null | undefined; l
   );
 }
 
+/** On everything that shows demonstration data; the wording is the same everywhere. */
+export const SampleTag = ({ className = "" }: { className?: string }) => (
+  <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-[5px] bg-[#8a4b00] px-[7px] py-[4px] text-[10.5px] font-black uppercase leading-none tracking-[0.06em] text-white ${className}`}>
+    Sample data
+  </span>
+);
+
+/** The full explanation, for a page or a section of demonstration data. */
+export const SampleNotice = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <div role="note" className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-[#e0b070] bg-[#fff6e8] px-4 py-3 text-[13px] leading-[20px] text-[#5c3300] ${className}`}>
+    <SampleTag />
+    <p className="min-w-0 flex-1 basis-[240px]">{children}</p>
+  </div>
+);
+
 export const NotProvided = () => <span className="text-[13px] font-normal text-[#646b78]">Not provided</span>;
 
 export const Arrow = () => (

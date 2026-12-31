@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { SeriesChart } from "@/components/advisors/SeriesChart";
-import { Arrow, AVAILABILITY, CatalogImage, currentAvailability, Drawdown, Growth, GROWTH_DOWN, GROWTH_UP, NotProvided, ProfitFactor, ProviderLink } from "@/components/advisors/parts";
+import { Arrow, AVAILABILITY, CatalogImage, currentAvailability, Drawdown, Growth, GROWTH_DOWN, GROWTH_UP, NotProvided, ProfitFactor, ProviderLink, SampleTag } from "@/components/advisors/parts";
 import { ctaAttributes } from "@/lib/analytics";
 import { PROVIDER_HOSTS, safeLink, type AdvisorCard as Advisor } from "@/lib/catalog";
 import { monitoringPeriod, stateText, withFigures } from "@/lib/performance";
@@ -10,12 +10,19 @@ import { monitoringPeriod, stateText, withFigures } from "@/lib/performance";
  *  height, whether or not figures may be shown yet. */
 export function AdvisorCard({ advisor, linkDeveloper = true }: { advisor: Advisor; linkDeveloper?: boolean }) {
   const figures = withFigures(advisor.performance);
-  const source = safeLink(advisor.performance?.sourceUrl, PROVIDER_HOSTS);
+  const sample = advisor.demonstration === true;
+  // The source of a sample is fictional too: there is no page to open.
+  const source = sample ? null : safeLink(advisor.performance?.sourceUrl, PROVIDER_HOSTS);
   const href = `/advisors/${advisor.slug}`;
   const { developer } = advisor;
 
   return (
     <article className="flex h-full flex-col rounded-[14px] border border-[#c6d1e5] bg-white p-[18px] shadow-[0_1px_3px_rgba(23,56,127,0.08),0_12px_26px_-14px_rgba(23,56,127,0.38)] transition-[border-color,box-shadow] duration-300 hover:border-[#93aee8] hover:shadow-[0_2px_4px_rgba(23,56,127,0.10),0_18px_34px_-14px_rgba(23,56,127,0.5)]">
+      {sample ? (
+        <p className="-mx-[18px] -mt-[18px] mb-4 flex items-center gap-2 rounded-t-[13px] border-b border-[#e0b070] bg-[#fff6e8] px-[18px] py-[9px] text-[11.5px] leading-[15px] text-[#5c3300]">
+          <SampleTag /> Fictional advisor and figures
+        </p>
+      ) : null}
       <header className="flex items-center gap-3">
         <CatalogImage src={advisor.image} name={advisor.name} size={46} />
         <div className="min-w-0 flex-1">
@@ -44,7 +51,7 @@ export function AdvisorCard({ advisor, linkDeveloper = true }: { advisor: Adviso
         <>
           <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <p className="text-[11.5px] leading-none text-[#5f6775]">All-time growth</p>
+              <p className="text-[11.5px] leading-none text-[#5f6775]">{sample ? "Sample growth" : "All-time growth"}</p>
               <p className="mt-[6px] text-[26px] font-black leading-none tracking-[-0.03em]">
                 <Growth value={figures.growthPct} />
               </p>
@@ -55,6 +62,7 @@ export function AdvisorCard({ advisor, linkDeveloper = true }: { advisor: Adviso
             {figures.spark && figures.spark.length > 1 ? (
               <SeriesChart
                 compact
+                sample={sample}
                 height={68}
                 label={`Growth of ${advisor.name}`}
                 series={[{ key: "growth", label: "Growth", color: figures.growthPct < 0 ? GROWTH_DOWN : GROWTH_UP, points: figures.spark }]}
@@ -84,7 +92,7 @@ export function AdvisorCard({ advisor, linkDeveloper = true }: { advisor: Adviso
             </div>
             <div>
               <dt className="text-[11px] font-normal text-[#5f6775]">Monitoring</dt>
-              <dd className="mt-[3px]">{source ? <ProviderLink href={source} provider={figures.provider} label="Original track record" /> : figures.provider}</dd>
+              <dd className="mt-[3px]">{source ? <ProviderLink href={source} provider={figures.provider} label="Original track record" /> : sample ? "Fictional" : figures.provider}</dd>
             </div>
           </dl>
         </>
@@ -110,9 +118,9 @@ export function AdvisorCard({ advisor, linkDeveloper = true }: { advisor: Adviso
       ) : null}
 
       <footer className="mt-auto flex items-center justify-between gap-3 pt-4">
-        <span className="text-[12px] text-[#5f6775]">{AVAILABILITY[currentAvailability(advisor)]}</span>
-        <Link href={href} {...ctaAttributes("catalog_card", "advisor_detail", advisor.slug)} className="fx-btn fx-btn--primary fx-btn--sm" aria-label={`View Advisor: ${advisor.name}`}>
-          View Advisor <Arrow />
+        <span className="text-[12px] text-[#5f6775]">{sample ? "Not a real product" : AVAILABILITY[currentAvailability(advisor)]}</span>
+        <Link href={href} {...ctaAttributes("catalog_card", "advisor_detail", advisor.slug)} className="fx-btn fx-btn--primary fx-btn--sm" aria-label={`${sample ? "View Sample" : "View Advisor"}: ${advisor.name}`}>
+          {sample ? "View Sample" : "View Advisor"} <Arrow />
         </Link>
       </footer>
     </article>

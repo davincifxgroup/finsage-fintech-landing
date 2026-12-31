@@ -28,12 +28,14 @@ import { MAIN_SITE_URL, REBATE_URL } from "@/lib/site";
 
 export const CATALOG_API_VERSION = 2;
 
-export type Developer = { displayName: string; slug: string | null; avatar: string | null };
+/** `demonstration` (absent from an older API): a fictional sample that every page must label. */
+export type Developer = { displayName: string; slug: string | null; avatar: string | null; demonstration?: boolean };
 export type Availability = "open" | "coming_soon" | "paused";
 
 export type AdvisorCard = {
   slug: string;
   name: string;
+  demonstration?: boolean;
   developer: Developer;
   image: string | null;
   shortDescription: string;
@@ -182,14 +184,22 @@ const card = <T extends { image: string | null; developer: Developer }>(value: T
 
 class CatalogUnavailable extends Error {}
 
-/** The payload's `key`, or null for 404. Throws CatalogUnavailable for anything else. */
+/** Django's own answer for a record that is not public. Any other 404 comes from an API that is
+ *  switched off (ACCESS_PUBLIC_CATALOG_ENABLED) or from a wrong address: an outage. */
+const isNotPublic = async (response: Response) => {
+  const body = await response.json().catch(() => null);
+  return body?.detail === "Not found.";
+};
+
+/** The payload's `key`, or null when the record is not public. Throws CatalogUnavailable for
+ *  anything else. */
 async function read<T>(path: string, key: string): Promise<T | null> {
   const base = apiBase();
   if (!base) throw new CatalogUnavailable("ACCESS_CATALOG_API_URL is not set");
   let problem: string;
   try {
     const response = await fetch(`${base}${path}`, fetchOptions());
-    if (response.status === 404) return null;
+    if (response.status === 404 && (await isNotPublic(response))) return null;
     if (response.ok) {
       const body = await response.json();
       if (body?.version === CATALOG_API_VERSION && body[key]) return body[key] as T;

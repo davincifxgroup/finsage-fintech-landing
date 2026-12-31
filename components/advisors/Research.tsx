@@ -1,7 +1,7 @@
 import { SeriesChart } from "@/components/advisors/SeriesChart";
 import { BacktestReports } from "@/components/advisors/BacktestReports";
 import { InfoTip } from "@/components/advisors/InfoTip";
-import { Drawdown, NotProvided, ProfitFactor } from "@/components/advisors/parts";
+import { Drawdown, NotProvided, ProfitFactor, SampleNotice, SampleTag } from "@/components/advisors/parts";
 import { curveSeries, formatDate, reportHref, type Backtest, type Review } from "@/lib/catalog";
 import { formatPercent, resultTone } from "@/lib/performance";
 
@@ -17,7 +17,7 @@ function Pending({ children }: { children: React.ReactNode }) {
 }
 
 /** ForexLAB's own findings; the developer's statements are in a separate section. */
-export function IndependentReview({ review }: { review: Review | null }) {
+export function IndependentReview({ review, sample = false }: { review: Review | null; sample?: boolean }) {
   if (!review) {
     return <Pending>ForexLAB has not completed its own review of this advisor yet. The description above comes from the developer.</Pending>;
   }
@@ -30,10 +30,12 @@ export function IndependentReview({ review }: { review: Review | null }) {
   ].filter(([, text]) => text);
   return (
     <div>
+      {sample ? <SampleNotice className="mb-5">An example of how a review looks. ForexLAB has not reviewed any real product here.</SampleNotice> : (
       <p className="text-[13px] text-[#5f6775]">
         Researched by ForexLAB · {formatDate(review.reviewedOn)}
         {review.version ? ` · version ${review.version}` : ""}
       </p>
+      )}
       <p className="mt-4 whitespace-pre-line text-[18px] leading-[28px]">{review.conclusion}</p>
       {review.strengths.length + review.weaknesses.length > 0 ? (
         <div className="mt-7 grid gap-5 sm:grid-cols-2">
@@ -62,7 +64,7 @@ export function IndependentReview({ review }: { review: Review | null }) {
 }
 
 /** Historical tests run by ForexLAB: simulated results, kept apart from live monitoring. */
-export function Backtests({ tests }: { tests: Backtest[] }) {
+export function Backtests({ tests, sample = false }: { tests: Backtest[]; sample?: boolean }) {
   if (tests.length === 0) {
     return <Pending>Independent backtests of this advisor have not been published yet.</Pending>;
   }
@@ -73,10 +75,11 @@ export function Backtests({ tests }: { tests: Backtest[] }) {
     label: short[index] && short.filter((name) => name === short[index]).length === 1 ? short[index] : test.title,
     title: test.title,
     report: reportHref(test.reportUrl),
-    panel: <Report test={test} />,
+    panel: <Report test={test} sample={sample} />,
   }));
   return (
     <div>
+      {sample ? <SampleNotice className="mb-5">Fictional tests, reports and figures. Nothing here was tested.</SampleNotice> : null}
       <p className="text-[14px] leading-[22px] text-[#555]">
         Simulated results from historical data, not trading on an account. They are not combined with the monitored track record.
       </p>
@@ -96,7 +99,7 @@ const EXPLAINED: Record<string, string> = {
 };
 
 /** The figures, chart and notes of one test. */
-function Report({ test }: { test: Backtest }) {
+function Report({ test, sample }: { test: Backtest; sample: boolean }) {
   const { balance, equity } = curveSeries(test.curve);
   const facts: [string, React.ReactNode][] = [
     ["Net profit", test.netProfitPct === null ? <NotProvided key="n" /> : <span key="n" className={`tabular-nums ${resultTone("netProfit", test.netProfitPct)}`}>{formatPercent(test.netProfitPct)}</span>],
@@ -118,7 +121,10 @@ function Report({ test }: { test: Backtest }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[18px] font-black tracking-[-0.02em]">{test.title}</h3>
-        <span className="rounded-full border border-[#d5dce9] px-[10px] py-[5px] text-[11px] font-bold leading-none">Backtest · {test.platform}</span>
+        <span className="flex items-center gap-2">
+          {sample ? <SampleTag /> : null}
+          <span className="rounded-full border border-[#d5dce9] px-[10px] py-[5px] text-[11px] font-bold leading-none">Backtest · {test.platform}</span>
+        </span>
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] font-bold md:grid-cols-4">
         {facts.map(([label, value]) =>
@@ -140,6 +146,7 @@ function Report({ test }: { test: Backtest }) {
             {equity.length > 1 ? <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-[3px] w-4 rounded-full bg-[#c2410c]" />Equity</span> : null}
           </p>
           <SeriesChart
+            sample={sample}
             unit="money"
             height={260}
             label={`Backtest balance, ${test.title}`}

@@ -9,7 +9,7 @@ export const revalidate = 3600;
 /** Empty while the site is not indexable. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!INDEXABLE) return [];
-  const { advisors } = await getCatalog();
+  const advisors = (await getCatalog()).advisors.filter((advisor) => !advisor.demonstration);
   const developers = [...new Set(advisors.flatMap((advisor) => advisor.developer.slug ?? []))];
   return [
     { url: `${ACCESS_URL}/` },

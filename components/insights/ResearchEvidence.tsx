@@ -150,6 +150,8 @@ function EnlargeButton({
   );
 }
 
+const ILLUSTRATIVE = "Illustrative research examples from different trading systems.";
+
 export function ResearchEvidence() {
   const [front, setFront] = useState(0);
   // The report that just left the front: it fades out on its way to the back.
@@ -519,8 +521,8 @@ export function ResearchEvidence() {
           </div>
         </div>
 
-        <p className="mt-10 text-center text-[12px] leading-[18px] text-[#8a8a8a] lg:mt-[calc(var(--u)*28)] lg:text-[max(10.5px,calc(var(--u)*11.5))] lg:leading-[calc(var(--u)*17)]">
-          Illustrative research examples from different trading systems.
+        <p className="mt-10 text-center text-[12px] leading-[18px] text-[#5f6775] lg:mt-[calc(var(--u)*28)] lg:text-[max(10.5px,calc(var(--u)*11.5))] lg:leading-[calc(var(--u)*17)]">
+          {ILLUSTRATIVE}
         </p>
       </div>
 
@@ -551,6 +553,7 @@ export function ResearchEvidence() {
               <p className="min-w-0 py-1 text-[14px] font-bold text-black">
                 {open.title}
                 {open.kind ? <span className="font-normal text-[#707070]"> · {open.kind}</span> : null}
+                <span className="block text-[12px] font-normal leading-[16px] text-[#5f6775]">{ILLUSTRATIVE}</span>
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button

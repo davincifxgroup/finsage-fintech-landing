@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdvisorCard } from "@/components/advisors/AdvisorCard";
+import { SampleNotice } from "@/components/advisors/parts";
 import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
 import { DotLabel, SubpageBackdrop, SubpageHeader } from "@/components/catalog/SubpageHeader";
 import { Footer } from "@/components/shared/Footer";
@@ -20,12 +21,15 @@ export const metadata: Metadata = {
 
 export default async function AdvisorsPage() {
   const { advisors, available } = await getCatalog();
+  // Demonstration data is a list of its own and is never counted as an advisor.
+  const real = advisors.filter((advisor) => !advisor.demonstration);
+  const samples = advisors.filter((advisor) => advisor.demonstration);
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-white [font-family:Lato,Arial,sans-serif]">
       <SubpageBackdrop />
       <SubpageHeader />
-      <AnalyticsPage route="catalog" catalogMode={catalogModeOf(advisors)} title={CATALOG_TITLE} />
+      <AnalyticsPage route="catalog" catalogMode={catalogModeOf(real)} title={CATALOG_TITLE} />
 
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 pb-24 sm:px-8 lg:px-[60px]">
         <div className="mt-14 max-w-[760px] lg:mt-20">
@@ -40,13 +44,13 @@ export default async function AdvisorsPage() {
           </p>
         </div>
 
-        {advisors.length > 0 ? (
+        {real.length > 0 ? (
           <>
             <p className="mt-14 text-[13px] text-[#555]">
-              {advisors.length === 1 ? "1 Expert Advisor" : `${advisors.length} Expert Advisors`}
+              {real.length === 1 ? "1 Expert Advisor" : `${real.length} Expert Advisors`}
             </p>
             <ul className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3" aria-label="Published advisors">
-              {advisors.map((advisor) => (
+              {real.map((advisor) => (
                 <li key={advisor.slug} className="min-w-0">
                   <AdvisorCard advisor={advisor} />
                 </li>
@@ -66,7 +70,7 @@ export default async function AdvisorsPage() {
             </p>
             <p className="mt-4 max-w-[560px] text-[14px] leading-[22px] text-white/95">
               {available
-                ? "Listings appear only when they are approved. We do not publish placeholder strategies, projected returns or reviews."
+                ? "Listings appear only when they are approved. We do not publish projected returns."
                 : "The advisor data could not be loaded. Please try again in a few minutes."}
             </p>
             {available ? (
@@ -80,6 +84,22 @@ export default async function AdvisorsPage() {
             ) : null}
           </div>
         )}
+
+        {samples.length > 0 ? (
+          <section aria-labelledby="samples-title" className="mt-16">
+            <h2 id="samples-title" className="text-[28px] font-black leading-none tracking-[-0.035em]">Sample Profiles</h2>
+            <SampleNotice className="mt-5 max-w-[760px]">
+              These advisors, their developers and all their figures are fictional. They show how a profile looks and are not results of any real product.
+            </SampleNotice>
+            <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3" aria-label="Sample profiles">
+              {samples.map((advisor) => (
+                <li key={advisor.slug} className="min-w-0">
+                  <AdvisorCard advisor={advisor} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
 
       <Footer anchorBase="/" />

@@ -34,3 +34,15 @@ test('in-page jumps, files and every other address stay as they are', () => {
   }
   assert.equal(withReferral('/advisors', '', PAGE, REBATE), null);
 });
+
+test('the program is open only when onboarding is open as well', async () => {
+  const saved = { ...process.env };
+  const open = async (referrals, onboarding) => {
+    process.env.NEXT_PUBLIC_ACCESS_REFERRALS = referrals;
+    process.env.NEXT_PUBLIC_ACCESS_ONBOARDING = onboarding;
+    return (await import(`../../lib/referrals.ts?${referrals}-${onboarding}`)).REFERRALS_OPEN;
+  };
+  assert.equal(await open('open', 'open'), true);
+  for (const [referrals, onboarding] of [['open', ''], ['', 'open'], ['', '']]) assert.equal(await open(referrals, onboarding), false);
+  process.env = saved;
+});

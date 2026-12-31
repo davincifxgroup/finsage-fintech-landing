@@ -22,7 +22,7 @@ export default async function Home() {
   const { advisors, available } = await getCatalog();
   return (
     <main>
-      <AnalyticsPage route="home" catalogMode={catalogModeOf(advisors)} title={HOME_TITLE} />
+      <AnalyticsPage route="home" catalogMode={catalogModeOf(advisors.filter((advisor) => !advisor.demonstration))} title={HOME_TITLE} />
       <LandingMotionController />
       <Hero />
       <ResearchToolsStrip />

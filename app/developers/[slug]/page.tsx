@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AdvisorCard } from "@/components/advisors/AdvisorCard";
-import { CatalogImage, ProviderLink } from "@/components/advisors/parts";
+import { CatalogImage, ProviderLink, SampleNotice } from "@/components/advisors/parts";
 import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
 import { DotLabel, SubpageBackdrop, SubpageHeader } from "@/components/catalog/SubpageHeader";
 import { Footer } from "@/components/shared/Footer";
@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const developer = await getDeveloper((await params).slug);
   if (!developer) return { title: "Developer not found | ForexLAB Access" };
   const title = developerTitle(developer);
+  if (developer.demonstration) return { title, description: "A fictional developer profile that shows how this page works.", robots: { index: false, follow: false } };
   const description = `${countText(developer.advisorCount)} by ${developer.displayName} on ForexLAB Access, with monitored track records.`;
   const url = `/developers/${developer.slug}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
@@ -29,11 +30,12 @@ export default async function DeveloperPage({ params }: { params: Promise<Params
   if (!developer || !developer.slug) notFound();
 
   // Only links that exist and lead where they say; nothing is shown for a missing one.
-  const profiles = [
+  const sample = developer.demonstration === true;
+  const profiles = (sample ? [] : [
     { label: "Official website", href: safeLink(developer.websiteUrl) },
     { label: "MQL5 profile", provider: "MQL5", href: safeLink(developer.mql5Url, ["mql5.com"]) },
     { label: "Myfxbook profile", provider: "Myfxbook", href: safeLink(developer.myfxbookUrl, ["myfxbook.com"]) },
-  ].filter((profile): profile is { label: string; provider?: string; href: string } => profile.href !== null);
+  ]).filter((profile): profile is { label: string; provider?: string; href: string } => profile.href !== null);
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-white [font-family:Lato,Arial,sans-serif]">
@@ -45,6 +47,10 @@ export default async function DeveloperPage({ params }: { params: Promise<Params
         <Link href="/advisors" {...ctaAttributes("advisor_detail_back", "catalog")} className="mt-10 inline-flex text-[13px] font-bold lg:mt-14">
           ← All advisors
         </Link>
+
+        {sample ? (
+          <SampleNotice className="mt-6">This developer and the advisors below are fictional. They show how the page works and are not real people, products or results.</SampleNotice>
+        ) : null}
 
         <div className="mt-8 flex flex-col gap-7 sm:flex-row sm:items-start sm:gap-10 lg:mt-10">
           <CatalogImage src={developer.avatar} name={developer.displayName} size={112} round />
