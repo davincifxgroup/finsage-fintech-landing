@@ -64,7 +64,7 @@ const KEY = 'ga-disable-G-TEST000000';
 const optedOut = () => globalThis.window[KEY] === true;
 // What <AnalyticsPage> does when a page mounts (one visit).
 const TITLES = { home: 'ForexLAB Access', catalog: 'Expert Advisors | ForexLAB Access' };
-function visit(mod, route, slug, mode = 'demo', title) {
+function visit(mod, route, slug, mode = 'live', title) {
   mod.registerPage(route, mode, title ?? TITLES[route] ?? `${slug} | ForexLAB Access`, slug);
 }
 // An unknown advisor: the page asks for a path that does not validate (treated as a 404).
@@ -140,7 +140,7 @@ test('analytics paths come from known routes and valid public slugs only', () =>
   assert.equal(enabled.analyticsPath('home'), '/');
   assert.equal(enabled.analyticsPath('catalog'), '/advisors');
   assert.equal(enabled.analyticsPath('advisor', 'sample-ea'), '/advisors/sample-ea');
-  assert.equal(enabled.analyticsPath('advisor', 'demo-meridian-grid'), '/advisors/demo-meridian-grid');
+  assert.equal(enabled.analyticsPath('advisor', 'sample-ea-two'), '/advisors/sample-ea-two');
   for (const bad of [undefined, '', 'Sample-EA', 'a/b', '../x', 'x?y=1', 'jane@example.test', 'a--b']) {
     assert.equal(enabled.analyticsPath('advisor', bad), null, String(bad));
   }
@@ -184,7 +184,7 @@ test('section jumps and route syncs on the same page send nothing', () => {
     referrer: 'https://t.me/some/private/path?x=1',
     title: 'Ticket #4321 · jane@example.test',
   });
-  visit(enabled, 'home', undefined, 'demo', 'Ticket #4321 · jane@example.test');
+  visit(enabled, 'home', undefined, 'live', 'Ticket #4321 · jane@example.test');
   navigate('https://access.example.test/#advisors');
   enabled.syncPage();
   navigate('https://access.example.test/#how-it-works');
@@ -194,7 +194,7 @@ test('section jumps and route syncs on the same page send nothing', () => {
     page_location: 'https://access.example.test/?utm_source=telegram&utm_medium=social',
     page_referrer: 'https://t.me/',
     page_title: 'Ticket #[id] · [email]',
-    catalog_mode: 'demo',
+    catalog_mode: 'live',
   });
   assert.equal(optedOut(), false);
 });

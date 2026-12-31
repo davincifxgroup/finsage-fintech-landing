@@ -4,10 +4,10 @@ import "@fontsource/lato/900.css";
 import Link from "next/link";
 
 import { ctaAttributes } from "@/lib/analytics";
-import { asset, COMING_SOON, links, sectionNav } from "@/lib/site";
-import { OnboardingAction } from "@/components/shared/OnboardingAction";
+import { asset, links, sectionNav } from "@/lib/site";
 
-/** Header for catalog subpages: same logo, links and sign-in entries as the homepage. */
+/** Header for catalog subpages: same logo and links as the homepage, and the one
+ *  sign-in shared by clients and vendors (Rebate sends vendors on to their portal). */
 export function SubpageHeader() {
   return (
     <header className="relative z-20 mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 pt-6 sm:px-8 lg:px-[60px] lg:pt-8">
@@ -32,16 +32,8 @@ export function SubpageHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <a href={links.login} {...ctaAttributes("header_login", "login")} className="inline-flex h-[34px] items-center whitespace-nowrap rounded-full bg-black px-4 text-[13px] font-bold text-white">
-            Client Log In
+            Log In
           </a>
-          <OnboardingAction
-            href={links.vendorLogin}
-            analytics={{ placement: "header_vendor", destination: "vendor_portal" }}
-            closedLabel={`Vendor Login · ${COMING_SOON}`}
-            className="inline-flex h-[34px] items-center whitespace-nowrap rounded-full border border-black px-4 text-[13px] font-bold"
-          >
-            Vendor Login
-          </OnboardingAction>
         </div>
       </div>
     </header>
@@ -61,9 +53,9 @@ export function SubpageBackdrop() {
 /** Section label with the black dot used throughout the homepage. */
 export function DotLabel({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
   return (
-    <p className="flex items-center gap-2 text-[13px] font-medium leading-none">
+    <span className="flex items-center gap-2 text-[13px] font-medium leading-none">
       <span aria-hidden="true" className={`h-[7px] w-[7px] rounded-full ${light ? "bg-white" : "bg-black"}`} />
       {children}
-    </p>
+    </span>
   );
 }

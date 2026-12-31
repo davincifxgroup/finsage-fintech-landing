@@ -24,6 +24,9 @@ import { asset } from "@/lib/site";
  * screen. It pauses while the mouse is over the stack, while keyboard focus is inside it,
  * while an enlarged image is open and while the tab is hidden; a manual selection restarts
  * the 2-second wait. There is no rotation (and no transition) for reduced motion.
+ *
+ * The images use decoding="sync": with "async", Chrome sometimes left the front card blank
+ * although its image had loaded (the card is a layer of its own, see .research-card).
  */
 
 type Shot = {
@@ -472,7 +475,7 @@ export function ResearchEvidence() {
                           width={shot.width}
                           height={shot.height}
                           loading="lazy"
-                          decoding="async"
+                          decoding="sync"
                           className="block h-auto max-h-full w-auto max-w-full object-contain"
                         />
                       </div>
@@ -507,7 +510,7 @@ export function ResearchEvidence() {
                     width={monitoring.width}
                     height={monitoring.height}
                     loading="lazy"
-                    decoding="async"
+                    decoding="sync"
                     className="block h-auto w-full"
                   />
                 </div>

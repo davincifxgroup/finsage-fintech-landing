@@ -12,16 +12,12 @@ export const REBATE_URL = (process.env.NEXT_PUBLIC_REBATE_URL ?? "https://rebate
 export const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://ea-forexlab.com";
 
 export const links = {
+  /** One sign-in for clients and vendors; Rebate opens the vendor portal for vendors. */
   login: `${REBATE_URL}/login`,
-  /**
-   * Vendor entry: the protected vendor portal in the Rebate application. Vendors
-   * sign in through the same Rebate authentication (no separate user database);
-   * anonymous visitors are sent to the Rebate login and return to /vendor/
-   * afterward. Override with NEXT_PUBLIC_VENDOR_LOGIN_URL.
-   */
-  vendorLogin: process.env.NEXT_PUBLIC_VENDOR_LOGIN_URL ?? `${REBATE_URL}/vendor/`,
   register: `${REBATE_URL}/register`,
   dashboard: `${REBATE_URL}/dashboard`,
+  /** The client's own referral link, code and rewards. */
+  referrals: `${REBATE_URL}/dashboard/referrals`,
   rebate: `${REBATE_URL}/`,
   terms: `${REBATE_URL}/terms`,
   /** ForexLAB Access Terms (current version, with links to earlier versions). */
@@ -56,8 +52,17 @@ export const COMING_SOON = "Coming soon";
 /** Page titles, used by page metadata and by analytics (page_title). */
 export const HOME_TITLE = "ForexLAB Access | Tested Expert Advisors. No Upfront License Payment.";
 export const CATALOG_TITLE = "Expert Advisors | ForexLAB Access";
-export const advisorTitle = (advisor: { name: string; demo?: true }) =>
-  `${advisor.demo ? "Demo · " : ""}${advisor.name} | ForexLAB Access`;
+export const REFERRALS_TITLE = "Referral Program | ForexLAB Access";
+export const advisorTitle = (advisor: { name: string }) => `${advisor.name} | ForexLAB Access`;
+export const developerTitle = (developer: { displayName: string }) => `${developer.displayName}, EA Developer | ForexLAB Access`;
+
+/** Public address of this site, for canonical links, the sitemap and social previews. */
+export const ACCESS_URL = (process.env.NEXT_PUBLIC_ACCESS_SITE_URL ?? "https://access.ea-forexlab.com").replace(/\/$/, "");
+/**
+ * Search engines may index the site only in a build with NEXT_PUBLIC_ACCESS_INDEXABLE=true.
+ * The web server's own X-Robots-Tag header must be removed as well.
+ */
+export const INDEXABLE = process.env.NEXT_PUBLIC_ACCESS_INDEXABLE === "true";
 
 /** Advisor selection in the Rebate client dashboard (sign-in first if needed). */
 export const selectAdvisorUrl = (slug: string) => `${REBATE_URL}/dashboard/advisors/select/${encodeURIComponent(slug)}/`;

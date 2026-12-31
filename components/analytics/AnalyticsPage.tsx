@@ -2,24 +2,25 @@
 
 import { useEffect, useRef } from "react";
 
-import { registerPage, type CatalogMode } from "@/lib/analytics";
+import { registerPage, type CatalogMode, type Route } from "@/lib/analytics";
 
 /**
  * Confirms a known page: declares its analytics path, loads the tag on the first
  * confirmed page, and sends one page_view per visit followed by the view event. Each
  * mount is one visit (direct load, client-side navigation, back/forward, or back from a
  * 404); #section jumps do not remount and send nothing. Rendered only by pages that
- * exist: "/", "/advisors" and an advisor the page actually rendered.
+ * exist: "/", "/advisors" and an advisor or developer the page actually rendered.
  */
 export function AnalyticsPage({
   route,
   catalogMode,
-  advisorSlug,
+  slug,
   title,
 }: {
-  route: "home" | "catalog" | "advisor";
+  route: Route;
   catalogMode: CatalogMode;
-  advisorSlug?: string;
+  /** Public slug of the advisor or developer. */
+  slug?: string;
   /** The page's own title (same value as its metadata), sent as page_title. */
   title: string;
 }) {
@@ -29,8 +30,8 @@ export function AnalyticsPage({
   useEffect(() => {
     if (visited.current) return;
     visited.current = true;
-    registerPage(route, catalogMode, title, advisorSlug);
-  }, [route, catalogMode, advisorSlug, title]);
+    registerPage(route, catalogMode, title, slug);
+  }, [route, catalogMode, slug, title]);
 
   return null;
 }

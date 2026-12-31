@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { ChallengesSection } from "@/components/challenges/ChallengesSection";
 import { Hero } from "@/components/hero/Hero";
 import { InsightsSection } from "@/components/insights/InsightsSection";
@@ -10,12 +12,14 @@ import { Footer } from "@/components/shared/Footer";
 import { ResearchToolsStrip } from "@/components/tools/ResearchToolsStrip";
 import { AnalyticsPage } from "@/components/analytics/AnalyticsPage";
 import { catalogModeOf } from "@/lib/analytics";
-import { getPublishedAdvisors } from "@/lib/catalog";
+import { getCatalog } from "@/lib/catalog";
 import { HOME_TITLE } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   // Published advisors from the Rebate catalog API (empty list -> honest empty state).
-  const advisors = await getPublishedAdvisors();
+  const { advisors, available } = await getCatalog();
   return (
     <main>
       <AnalyticsPage route="home" catalogMode={catalogModeOf(advisors)} title={HOME_TITLE} />
@@ -24,7 +28,7 @@ export default async function Home() {
       <ResearchToolsStrip />
       <InsightsSection />
       <ChallengesSection />
-      <RolesSection advisors={advisors} />
+      <RolesSection advisors={advisors} available={available} />
       <LearningSection />
       <FinalCTA />
       <Footer />

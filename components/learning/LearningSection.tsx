@@ -1,4 +1,7 @@
-import { assistedSetup, COMING_SOON, links } from "@/lib/site";
+import {
+  REFERRAL_HIGHER_AFTER, REFERRAL_HIGHER_RATE, REFERRAL_MONTHS, REFERRAL_RATE, REFERRALS_OPEN,
+} from "@/lib/referrals";
+import { asset, assistedSetup, COMING_SOON, links } from "@/lib/site";
 import { OnboardingAction } from "@/components/shared/OnboardingAction";
 
 import { FaqAccordion, type FaqItem } from "./FaqAccordion";
@@ -80,6 +83,30 @@ const faqItems: FaqItem[] = [
       </>
     ),
   },
+  ...(REFERRALS_OPEN
+    ? [
+        {
+          question: "Do you have a referral program?",
+          answer: (
+            <>
+              Yes. You receive {REFERRAL_RATE}% of the broker commission from each trader you invite to ForexLAB Access, for{" "}
+              {REFERRAL_MONTHS} months. After your first {REFERRAL_HIGHER_AFTER} clients, the rate for new ones is{" "}
+              {REFERRAL_HIGHER_RATE}%.{" "}
+              <a
+                href={asset("/referrals")}
+                className="
+                  font-bold text-[#2A4FD8] underline decoration-[#2A4FD8]/30 underline-offset-[3px]
+                  hover:decoration-[#2A4FD8]
+                  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A4FD8]
+                "
+              >
+                See how it works
+              </a>
+            </>
+          ),
+        },
+      ]
+    : []),
   {
     question: "Does testing guarantee trading results?",
     answer:
