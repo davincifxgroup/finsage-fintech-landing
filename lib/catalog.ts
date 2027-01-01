@@ -44,7 +44,6 @@ export type AdvisorCard = {
   instruments: string[];
   timeframes: string[];
   tradingStyle: string;
-  brokers: string[];
   availability: Availability;
   performance: Performance | null;
   publishedAt: string | null;
@@ -67,8 +66,6 @@ export type Evidence = {
   source: string;
   summary: string;
 };
-
-export type Compatibility = { broker: string; accountType: string; platform: string; note: string };
 
 export type Review = {
   reviewedOn: string;
@@ -125,7 +122,6 @@ export type AdvisorDetail = Omit<AdvisorCard, "performance"> & {
   review: Review | null;
   backtests: Backtest[];
   knownLimitations: string;
-  compatibility: Compatibility[];
   licenseTerms: string;
   supportTerms: string;
   updatedAt: string;
