@@ -225,7 +225,7 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
               {sample
                 ? "This is a sample page. There is no such advisor to select."
                 : isOpen
-                ? "Select this advisor in your ForexLAB dashboard, then choose the trading account. ForexLAB confirms the account, and the developer issues a license bound to it."
+                ? "Select this advisor in your ForexLAB dashboard, then choose the trading account. ForexLAB confirms the account and issues a license bound to it."
                 : availability === "paused"
                   ? "New selections are paused. Existing licenses are not affected."
                   : "This is a research profile. License selection for this advisor is not open yet."}
