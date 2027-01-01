@@ -130,7 +130,7 @@ export function Footer({ anchorBase = "" }: { anchorBase?: string } = {}) {
 
             lg:relative
             lg:block
-            lg:h-[calc(var(--u)*300)]
+            lg:h-[calc(var(--u)*351)]
           "
         >
           {/* ================================================== */}
@@ -174,7 +174,7 @@ export function Footer({ anchorBase = "" }: { anchorBase?: string } = {}) {
           <div
             className="
               lg:absolute
-              lg:left-[calc(var(--u)*772)]
+              lg:left-[calc(var(--u)*742)]
               lg:top-[calc(var(--u)*119)]
               lg:w-[calc(var(--u)*150)]
             "
@@ -217,7 +217,7 @@ export function Footer({ anchorBase = "" }: { anchorBase?: string } = {}) {
 
             lg:absolute
             lg:left-[calc(var(--u)*114)]
-            lg:top-[calc(var(--u)*249)]
+            lg:top-[calc(var(--u)*300)]
             lg:mt-0
             lg:gap-[calc(var(--u)*41)]
           "
