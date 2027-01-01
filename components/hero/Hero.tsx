@@ -616,8 +616,8 @@ export function Hero() {
                 max-md:leading-[19px]
               "
             >
-              No upfront license payment: broker partner commission funds the service. The
-              developer issues your license once we approve your partner account, and access
+              No upfront license payment: broker partner commission funds the service. We
+              issue your license once we approve your partner account, and access
               continues while the account stays eligible.{" "}
               <a href="#how-it-works" className="whitespace-nowrap underline underline-offset-2">
                 How It Works →

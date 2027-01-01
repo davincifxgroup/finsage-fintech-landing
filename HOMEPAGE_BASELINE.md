@@ -31,3 +31,4 @@ production values; the build ID is local and differs per build.
 | Date | Request | Change |
 |---|---|---|
 | 23 December 2026 | Owner's brief "Public Website and Client Dashboard Modernization" | The advisor panel shows published advisors with image, developer and all-time growth instead of fictional products and prices. "Explore Advisors" and "Get Access" use the blue-to-cyan button style. Layout, other copy and animations are unchanged. The commit and build are recorded here after the owner's visual approval. |
+| 1 January 2027 | Owner's request to correct who issues licenses | The hero line, two FAQ answers and the meta description say that ForexLAB issues the license, and that a transfer needs approval from ForexLAB. Layout, other copy and animations are unchanged. |

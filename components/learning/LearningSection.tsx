@@ -36,7 +36,7 @@ const faqItems: FaqItem[] = [
   {
     question: "When can I start using the EA?",
     answer:
-      "Once ForexLAB confirms your account in the partner group, the developer issues a license tied to that account. You can download and use the EA as soon as the license is active.",
+      "Once ForexLAB confirms your account in the partner group, it issues a license tied to that account. You can download and use the EA as soon as the license is active.",
   },
   {
     question: "Can I use more than one EA?",
@@ -61,7 +61,7 @@ const faqItems: FaqItem[] = [
   {
     question: "Can I transfer my EA access to another trading account?",
     answer:
-      "Possibly. Each transfer needs individual approval from ForexLAB and the developer, and the new account must be verified in our partner group. A license runs on one trading account at a time.",
+      "Possibly. Each transfer needs individual approval from ForexLAB, and the new account must be verified in our partner group. A license runs on one trading account at a time.",
   },
   {
     question: "Can you set everything up for me?",
