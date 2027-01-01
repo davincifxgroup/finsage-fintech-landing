@@ -26,7 +26,7 @@ const faqItems: FaqItem[] = [
   {
     question: "Which brokers and trading accounts are eligible?",
     answer:
-      "Your account must be with one of ForexLAB’s broker partners and registered in our partner group. Each advisor page lists the brokers and account types it supports.",
+      "Your account must be with one of ForexLAB’s broker partners and registered in our partner group.",
   },
   {
     question: "Can I use an existing broker account?",

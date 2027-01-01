@@ -22,7 +22,8 @@ Slugs follow the shared public slug policy `^[a-z0-9]+(?:-[a-z0-9]+)*$` (`isSlug
   growth, and "View all N advisors".
 - **`/advisors`**: every published advisor (`components/advisors/AdvisorCard.tsx`).
 - **`/advisors/{slug}`**: product facts, key metrics, interactive track record, the developer's
-  description, ForexLAB's own review and backtests, then evaluation, compatibility and terms.
+  description, ForexLAB's own review and backtests, then evaluation and terms. Supported
+  brokers and account types are shown only in the Rebate dashboard, when a client selects an advisor.
 - **`/developers/{slug}`**: profile, verified links and that developer's advisors.
 
 Unknown and unpublished slugs give 404. If the API cannot be read, lists say that the catalog is

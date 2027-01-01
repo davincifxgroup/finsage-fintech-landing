@@ -574,7 +574,6 @@ export function RolesSection({ advisors: listed = [], available = true }: { advi
                 "
               >
                 <li>→ &nbsp; Dated test evidence and known limits</li>
-                <li>→ &nbsp; Compatible brokers and account types</li>
                 <li>→ &nbsp; Approved license and support terms</li>
               </ul>
               )}

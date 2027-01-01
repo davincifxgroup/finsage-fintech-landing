@@ -355,48 +355,6 @@ export default async function AdvisorPage({ params }: { params: Promise<Params> 
             </Block>
           ) : null}
 
-          {advisor.compatibility.length > 0 ? (
-          <Block label="Broker compatibility" id="compatibility">
-            <p className="text-[14px] leading-[22px] text-[#555]">
-              Only the broker, account type and platform combinations below are approved for this advisor.
-            </p>
-            {/* Phones: stacked rows, no horizontal scrolling. */}
-            <ul className="mt-6 border-t border-black/15 sm:hidden" aria-label="Approved combinations">
-              {advisor.compatibility.map((row) => (
-                <li key={`m-${row.broker}-${row.accountType}-${row.platform}`} className="border-b border-black/10 py-3">
-                  <p className="text-[15px] font-bold">{row.broker}</p>
-                  <p className="mt-1 text-[13px] text-[#555]">
-                    {row.accountType} · {row.platform}
-                    {row.note ? ` · ${row.note}` : ""}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 hidden sm:block">
-              <table className="w-full border-collapse text-left text-[14px]">
-                <thead>
-                  <tr className="text-[12px] text-[#707070]">
-                    <th scope="col" className="border-b border-black/15 py-3 pr-4 font-normal">Broker</th>
-                    <th scope="col" className="border-b border-black/15 py-3 pr-4 font-normal">Account type</th>
-                    <th scope="col" className="border-b border-black/15 py-3 pr-4 font-normal">Platform</th>
-                    <th scope="col" className="border-b border-black/15 py-3 font-normal">Note</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {advisor.compatibility.map((row) => (
-                    <tr key={`${row.broker}-${row.accountType}-${row.platform}`}>
-                      <td className="border-b border-black/10 py-3 pr-4 font-bold">{row.broker}</td>
-                      <td className="border-b border-black/10 py-3 pr-4">{row.accountType}</td>
-                      <td className="border-b border-black/10 py-3 pr-4">{row.platform}</td>
-                      <td className="border-b border-black/10 py-3 text-[#555]">{row.note || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Block>
-          ) : null}
-
           {advisor.licenseTerms ? (
             <Block label="License terms">
               <Prose text={advisor.licenseTerms} />
